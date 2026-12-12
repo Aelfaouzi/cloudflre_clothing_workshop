@@ -7,6 +7,8 @@ export interface Env {
   CLERK_SECRET_KEY: string
   CLERK_JWT_KEY: string | undefined
   CORS_ORIGIN: string
+  /** "false" turns login off and puts every visitor in one shared workspace. Anything else = login required. */
+  AUTH_ENABLED?: string
   ENVIRONMENT: string
 }
 

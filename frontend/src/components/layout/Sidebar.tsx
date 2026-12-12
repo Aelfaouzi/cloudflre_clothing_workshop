@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { UserButton } from '@clerk/clerk-react'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 import { LayoutDashboard, Briefcase, Layers, Users, Settings, Scissors } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
@@ -53,10 +54,12 @@ export default function Sidebar() {
       {/* Language + User */}
       <div className="shrink-0 space-y-0.5 border-t p-3">
         <LanguageSwitcher />
-        <div className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 py-2">
-          <UserButton />
-          <span className="text-sm text-muted-foreground">{t('nav.account')}</span>
-        </div>
+        {AUTH_ENABLED && (
+          <div className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 py-2">
+            <UserButton />
+            <span className="text-sm text-muted-foreground">{t('nav.account')}</span>
+          </div>
+        )}
       </div>
     </aside>
   )

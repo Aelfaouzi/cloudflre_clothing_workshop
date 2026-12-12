@@ -8,6 +8,7 @@ import Jobs from '@/pages/Jobs'
 import Fabrics from '@/pages/Fabrics'
 import Tailors from '@/pages/Tailors'
 import Settings from '@/pages/Settings'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 
 function AuthBridge() {
   const { getToken } = useAuth()
@@ -20,6 +21,11 @@ function AuthBridge() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  if (!AUTH_ENABLED) return <>{children}</>
+  return <SignedInOnly>{children}</SignedInOnly>
+}
+
+function SignedInOnly({ children }: { children: React.ReactNode }) {
   const { isSignedIn, isLoaded } = useAuth()
 
   if (!isLoaded) {
@@ -37,7 +43,31 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function PublicRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Layout />}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="jobs" element={<Jobs />} />
+        <Route path="fabrics" element={<Fabrics />} />
+        <Route path="tailors" element={<Tailors />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  )
+}
+
 export default function App() {
+  if (!AUTH_ENABLED) {
+    return (
+      <BrowserRouter>
+        <PublicRoutes />
+      </BrowserRouter>
+    )
+  }
+
   return (
     <BrowserRouter>
       <AuthBridge />
