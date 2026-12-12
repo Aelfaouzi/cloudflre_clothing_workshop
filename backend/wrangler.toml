@@ -20,6 +20,9 @@ id = "21e5f8f94c354e1eaca5b6a4043242d3"
 [vars]
 APP_ENV = "development"
 CORS_ORIGIN = "http://localhost:5173"
+# Login switch. "false" = public app, everyone shares one workspace (keep in sync with
+# frontend/src/lib/auth-config.ts). Set to "true" to require Clerk sign-in again.
+AUTH_ENABLED = "false"
 
 # Secrets — set once, never committed:
 #   wrangler secret put CLERK_SECRET_KEY
@@ -44,6 +47,9 @@ id = "e6ff3021ee6240a7b98786f7ca75c411"
 [env.staging.vars]
 APP_ENV = "staging"
 CORS_ORIGIN = "https://staging.clothing-workshop-frontend.pages.dev"
+# Login switch. "false" = public app, everyone shares one workspace (keep in sync with
+# frontend/src/lib/auth-config.ts). Set to "true" to require Clerk sign-in again.
+AUTH_ENABLED = "false"
 
 # Secrets:
 #   wrangler secret put CLERK_SECRET_KEY --env staging
@@ -67,6 +73,9 @@ id = "bd68e2d08e784d0b84d446799c47c568"               # replace: wrangler kv nam
 [env.production.vars]
 APP_ENV = "production"
 CORS_ORIGIN = "https://latelier-moda.com"
+# Login switch. "false" = public app, everyone shares one workspace (keep in sync with
+# frontend/src/lib/auth-config.ts). Set to "true" to require Clerk sign-in again.
+AUTH_ENABLED = "false"
 
 # Secrets:
 #   wrangler secret put CLERK_SECRET_KEY --env production

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { UserButton } from '@clerk/clerk-react'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 import { X, LayoutDashboard, Briefcase, Layers, Users, Settings, Scissors } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
@@ -103,10 +104,12 @@ export default function MobileDrawer({ open, onClose }: Props) {
         {/* Footer */}
         <div className="space-y-1 border-t p-3">
           <LanguageSwitcher />
-          <div className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2">
-            <UserButton />
-            <span className="text-sm text-muted-foreground">{t('nav.account')}</span>
-          </div>
+          {AUTH_ENABLED && (
+            <div className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2">
+              <UserButton />
+              <span className="text-sm text-muted-foreground">{t('nav.account')}</span>
+            </div>
+          )}
         </div>
       </div>
     </>

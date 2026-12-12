@@ -3,7 +3,18 @@ import { HTTPException } from 'hono/http-exception'
 import { verifyToken } from '@clerk/backend'
 import type { AppContext } from '../types'
 
+/** Shared workspace used by everyone while login is switched off. */
+export const PUBLIC_TENANT_ID = 'public'
+
 export const authMiddleware = createMiddleware<AppContext>(async (c, next) => {
+  // Login switched off (AUTH_ENABLED = "false" in wrangler.toml): everyone shares one workspace
+  if (c.env.AUTH_ENABLED === 'false') {
+    c.set('userId', PUBLIC_TENANT_ID)
+    c.set('tenantId', PUBLIC_TENANT_ID)
+    await next()
+    return
+  }
+
   const authHeader = c.req.header('Authorization')
   if (!authHeader?.startsWith('Bearer ')) {
     throw new HTTPException(401, { message: 'Missing or invalid authorization header' })

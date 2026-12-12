@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { UserProfile } from '@clerk/clerk-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 
 export default function Settings() {
   const { t } = useTranslation('common')
@@ -22,7 +23,7 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <UserProfile routing="hash" />
+      {AUTH_ENABLED && <UserProfile routing="hash" />}
     </div>
   )
 }

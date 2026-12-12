@@ -1,5 +1,6 @@
 import { Scissors } from 'lucide-react'
 import { UserButton } from '@clerk/clerk-react'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 
 export default function TopBar() {
   return (
@@ -11,7 +12,7 @@ export default function TopBar() {
         <span className="text-sm font-semibold">Workshop</span>
       </div>
 
-      <UserButton />
+      {AUTH_ENABLED && <UserButton />}
     </header>
   )
 }
