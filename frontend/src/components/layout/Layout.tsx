@@ -20,7 +20,7 @@ export default function Layout() {
 
         <main className="flex-1 overflow-y-auto">
           {/* pb-20 on mobile so content clears the bottom tab bar; lg overrides it */}
-          <div className="mx-auto max-w-7xl p-4 pb-20 md:p-6 md:pb-20 lg:p-8 lg:pb-8">
+          <div className="mx-auto max-w-[1440px] p-4 pb-24 md:p-6 md:pb-24 lg:px-10 lg:py-8">
             <Outlet />
           </div>
         </main>

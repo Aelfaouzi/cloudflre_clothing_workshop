@@ -8,6 +8,8 @@ import tailorsRoute from './routes/tailors'
 import jobsRoute from './routes/jobs'
 import dashboardRoute from './routes/dashboard'
 import designsRoute from './routes/designs'
+import ordersRoute from './routes/orders'
+import payrollRoute from './routes/payroll'
 import type { AppContext } from './types'
 
 const app = new Hono<AppContext>()
@@ -25,6 +27,8 @@ api.route('/tailors', tailorsRoute)
 api.route('/jobs', jobsRoute)
 api.route('/dashboard', dashboardRoute)
 api.route('/designs', designsRoute)
+api.route('/orders', ordersRoute)
+api.route('/payroll', payrollRoute)
 
 app.route('/api', api)
 

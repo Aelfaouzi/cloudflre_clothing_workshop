@@ -2,15 +2,20 @@ import type {
   Fabric,
   Tailor,
   Design,
-  JobOrder,
-  DashboardData,
   CreateFabricInput,
   UpdateFabricInput,
   CreateTailorInput,
   UpdateTailorInput,
-  CreateJobInput,
-  UpdateJobInput,
-  TransitionJobInput,
+  OrderListItem,
+  OrderDetail,
+  CreateOrderInput,
+  UpdateOrderInput,
+  SaveFabricInput,
+  SaveCuttingInput,
+  LogProgressInput,
+  CostInput,
+  DeliveryInput,
+  PayrollWeek,
   ApiResponse,
 } from '@/types'
 
@@ -72,23 +77,48 @@ export const tailorsApi = {
   delete: (id: string) => request<void>(`/tailors/${id}`, { method: 'DELETE' }),
 }
 
-// Jobs
-export const jobsApi = {
-  list: () => request<JobOrder[]>('/jobs'),
-  getById: (id: string) => request<JobOrder>(`/jobs/${id}`),
-  create: (data: CreateJobInput) => request<JobOrder>('/jobs', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: UpdateJobInput) => request<JobOrder>(`/jobs/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  transition: (id: string, data: TransitionJobInput) => request<JobOrder>(`/jobs/${id}/transition`, { method: 'POST', body: JSON.stringify(data) }),
-  delete: (id: string) => request<void>(`/jobs/${id}`, { method: 'DELETE' }),
-}
-
 // Designs
 export const designsApi = {
   list: () => request<Design[]>('/designs'),
   create: (data: { name: string; targetAudience?: string }) => request<Design>('/designs', { method: 'POST', body: JSON.stringify(data) }),
 }
 
-// Dashboard
-export const dashboardApi = {
-  get: () => request<DashboardData>('/dashboard'),
+// Store orders — every call that changes an order returns the whole saved order
+const json = (body: unknown) => ({ body: JSON.stringify(body) })
+export const ordersApi = {
+  list: () => request<OrderListItem[]>('/orders'),
+  get: (id: string) => request<OrderDetail>(`/orders/${id}`),
+  create: (data: CreateOrderInput) => request<OrderDetail>('/orders', { method: 'POST', ...json(data) }),
+  update: (id: string, data: UpdateOrderInput) => request<OrderDetail>(`/orders/${id}`, { method: 'PATCH', ...json(data) }),
+  delete: (id: string) => request<void>(`/orders/${id}`, { method: 'DELETE' }),
+  saveFabrics: (id: string, fabrics: SaveFabricInput[]) =>
+    request<OrderDetail>(`/orders/${id}/fabrics`, { method: 'PUT', ...json({ fabrics }) }),
+  saveCutting: (id: string, data: SaveCuttingInput) =>
+    request<OrderDetail>(`/orders/${id}/cutting`, { method: 'PUT', ...json(data) }),
+  logProgress: (id: string, data: LogProgressInput) =>
+    request<OrderDetail>(`/orders/${id}/progress`, { method: 'POST', ...json(data) }),
+  deleteProgress: (id: string, logId: string) =>
+    request<OrderDetail>(`/orders/${id}/progress/${logId}`, { method: 'DELETE' }),
+  addCost: (id: string, data: CostInput) => request<OrderDetail>(`/orders/${id}/costs`, { method: 'POST', ...json(data) }),
+  updateCost: (id: string, costId: string, data: Partial<CostInput>) =>
+    request<OrderDetail>(`/orders/${id}/costs/${costId}`, { method: 'PATCH', ...json(data) }),
+  deleteCost: (id: string, costId: string) => request<OrderDetail>(`/orders/${id}/costs/${costId}`, { method: 'DELETE' }),
+  addTailor: (id: string, tailorId: string, daysWorked = 0) =>
+    request<OrderDetail>(`/orders/${id}/tailors`, { method: 'POST', ...json({ tailorId, daysWorked }) }),
+  updateTailorDays: (id: string, otId: string, daysWorked: number) =>
+    request<OrderDetail>(`/orders/${id}/tailors/${otId}`, { method: 'PATCH', ...json({ daysWorked }) }),
+  removeTailor: (id: string, otId: string) => request<OrderDetail>(`/orders/${id}/tailors/${otId}`, { method: 'DELETE' }),
+  addDelivery: (id: string, data: DeliveryInput) =>
+    request<OrderDetail>(`/orders/${id}/deliveries`, { method: 'POST', ...json(data) }),
+  deleteDelivery: (id: string, deliveryId: string) =>
+    request<OrderDetail>(`/orders/${id}/deliveries/${deliveryId}`, { method: 'DELETE' }),
+}
+
+// Weekly pay
+export const payrollApi = {
+  week: (date?: string) => request<PayrollWeek>(`/payroll/week${date ? `?date=${date}` : ''}`),
+  pay: (date?: string) => request<PayrollWeek>('/payroll/week/pay', { method: 'POST', ...json({ date }) }),
+  giveAdvance: (data: { tailorId: string; amount: number; note?: string | null; givenAt?: string }) =>
+    request<PayrollWeek>('/payroll/advances', { method: 'POST', ...json(data) }),
+  deleteAdvance: (id: string) => request<void>(`/payroll/advances/${id}`, { method: 'DELETE' }),
 }

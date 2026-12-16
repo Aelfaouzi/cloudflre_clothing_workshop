@@ -25,6 +25,7 @@ export const tailors = sqliteTable(
     name: text('name').notNull(),
     phone: text('phone'),
     paymentType: text('payment_type', { enum: ['per_piece', 'per_week'] }).default('per_piece'),
+    level: text('level', { enum: ['junior', 'experienced', 'senior'] }).notNull().default('junior'),
     payRatePerPiece: real('pay_rate_per_piece').default(0),
     payRatePerWeek: real('pay_rate_per_week').default(0),
     isActive: integer('is_active', { mode: 'boolean' }).default(true),
@@ -114,6 +115,116 @@ export const jobFabricLinks = sqliteTable(
   }),
 )
 
+// ── Store orders: 8-step production flow ───────────────────────────────────────
+
+export const orders = sqliteTable('orders', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull(),
+  orderNumber: text('order_number').notNull(),
+  storeName: text('store_name').notNull(),
+  modelType: text('model_type').notNull(),
+  designName: text('design_name').notNull(),
+  dueDate: text('due_date'),
+  metersPerPiece: real('meters_per_piece').notNull().default(0),
+  linesJson: text('lines_json').notNull().default('[]'),
+  skippedSteps: text('skipped_steps').notNull().default(''),
+  cutterName: text('cutter_name'),
+  status: text('status', { enum: ['ACTIVE', 'COMPLETED', 'CANCELED'] }).notNull().default('ACTIVE'),
+  notes: text('notes'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const orderFabrics = sqliteTable('order_fabrics', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  color: text('color').notNull(),
+  fabricId: text('fabric_id').references(() => fabrics.id, { onDelete: 'set null' }),
+  fabricType: text('fabric_type'),
+  supplier: text('supplier'),
+  metersBought: real('meters_bought').notNull().default(0),
+  costPerMeter: real('cost_per_meter').notNull().default(0),
+  piecesCut: integer('pieces_cut').notNull().default(0),
+  metersUsed: real('meters_used').notNull().default(0),
+  metersWasted: real('meters_wasted').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const orderProgress = sqliteTable('order_progress', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'SEWING', 'FINISHING'] }).notNull(),
+  pieces: integer('pieces').notNull(),
+  tailorId: text('tailor_id').references(() => tailors.id),
+  note: text('note'),
+  loggedAt: text('logged_at').notNull(),
+  createdAt: text('created_at').notNull(),
+})
+
+export const orderCosts = sqliteTable('order_costs', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'FINISHING', 'OTHER'] }).notNull(),
+  label: text('label').notNull(),
+  worker: text('worker'),
+  pricePerPiece: real('price_per_piece').notNull().default(0),
+  fixedAmount: real('fixed_amount').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const orderTailors = sqliteTable('order_tailors', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  tailorId: text('tailor_id').notNull().references(() => tailors.id),
+  daysWorked: real('days_worked').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const orderDeliveries = sqliteTable('order_deliveries', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  deliveryNumber: text('delivery_number').notNull(),
+  pieces: integer('pieces').notNull(),
+  deliveredAt: text('delivered_at').notNull(),
+  note: text('note'),
+  createdAt: text('created_at').notNull(),
+})
+
+export const tailorAdvances = sqliteTable('tailor_advances', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull(),
+  tailorId: text('tailor_id').notNull().references(() => tailors.id, { onDelete: 'cascade' }),
+  amount: real('amount').notNull(),
+  givenAt: text('given_at').notNull(),
+  note: text('note'),
+  payrollRunId: text('payroll_run_id'),
+  createdAt: text('created_at').notNull(),
+})
+
+export const payrollRuns = sqliteTable('payroll_runs', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull(),
+  weekStart: text('week_start').notNull(),
+  weekEnd: text('week_end').notNull(),
+  total: real('total').notNull(),
+  paidAt: text('paid_at').notNull(),
+  createdAt: text('created_at').notNull(),
+})
+
+export const payrollItems = sqliteTable('payroll_items', {
+  id: text('id').primaryKey(),
+  runId: text('run_id').notNull().references(() => payrollRuns.id, { onDelete: 'cascade' }),
+  tailorId: text('tailor_id').notNull(),
+  tailorName: text('tailor_name').notNull(),
+  level: text('level').notNull(),
+  basePay: real('base_pay').notNull(),
+  advances: real('advances').notNull().default(0),
+  paid: real('paid').notNull(),
+})
+
 // Relations
 export const fabricsRelations = relations(fabrics, ({ many }) => ({
   jobLinks: many(jobFabricLinks),
@@ -148,3 +259,12 @@ export type JobOrder = typeof jobOrders.$inferSelect
 export type NewJobOrder = typeof jobOrders.$inferInsert
 export type JobFabricLink = typeof jobFabricLinks.$inferSelect
 export type NewJobFabricLink = typeof jobFabricLinks.$inferInsert
+export type Order = typeof orders.$inferSelect
+export type OrderFabric = typeof orderFabrics.$inferSelect
+export type OrderProgress = typeof orderProgress.$inferSelect
+export type OrderCost = typeof orderCosts.$inferSelect
+export type OrderTailor = typeof orderTailors.$inferSelect
+export type OrderDelivery = typeof orderDeliveries.$inferSelect
+export type TailorAdvance = typeof tailorAdvances.$inferSelect
+export type PayrollRun = typeof payrollRuns.$inferSelect
+export type PayrollItem = typeof payrollItems.$inferSelect

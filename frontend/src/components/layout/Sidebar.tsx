@@ -1,63 +1,53 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { UserButton } from '@clerk/clerk-react'
-import { AUTH_ENABLED } from '@/lib/auth-config'
-import { LayoutDashboard, Briefcase, Layers, Users, Settings, Scissors } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AUTH_ENABLED } from '@/lib/auth-config'
 import { cn } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import BrandMark from './BrandMark'
+import { NAV_ITEMS } from './nav'
 
 export default function Sidebar() {
   const { t } = useTranslation('common')
-
-  const navItems = [
-    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { to: '/jobs', label: t('nav.jobs'), icon: Briefcase },
-    { to: '/fabrics', label: t('nav.fabrics'), icon: Layers },
-    { to: '/tailors', label: t('nav.tailors'), icon: Users },
-    { to: '/settings', label: t('nav.settings'), icon: Settings },
-  ]
+  const { pathname } = useLocation()
+  // An order page (/orders/:id) belongs under "Orders"
+  const onOrderPage = /^\/orders\/(?!new$)[^/]+$/.test(pathname)
 
   return (
-    <aside className="flex h-screen w-60 flex-col border-e bg-card scrollbar-thin">
-      {/* Logo */}
-      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b px-5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Scissors className="h-4 w-4" />
-        </div>
-        <span className="font-semibold tracking-tight">Workshop</span>
+    <aside className="flex h-screen w-64 flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-20 shrink-0 items-center px-5 text-white">
+        <BrandMark />
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 scrollbar-thin" aria-label="Main navigation">
-        <ul className="space-y-0.5 px-3">
-          {navItems.map(({ to, label, icon: Icon }) => (
+      <nav className="flex-1 overflow-y-auto px-3 scrollbar-thin" aria-label={t('nav.main')}>
+        <ul className="space-y-1">
+          {NAV_ITEMS.map(({ to, end, labelKey, icon: Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-[40px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                end={end}
+                className={({ isActive }) => {
+                  const active = isActive || (to === '/orders' && onOrderPage)
+                  return cn(
+                    'flex min-h-[48px] items-center gap-3 rounded-lg px-3 text-[15px] transition-colors',
+                    active ? 'bg-sidebar-active font-bold text-white' : 'font-medium hover:bg-sidebar-brand/15 hover:text-sidebar-accent',
                   )
-                }
+                }}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {label}
+                <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                {t(labelKey)}
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
 
-      {/* Language + User */}
-      <div className="shrink-0 space-y-0.5 border-t p-3">
+      <div className="shrink-0 space-y-1 border-t border-white/10 p-3 [&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-brand/15 [&_button:hover]:text-sidebar-accent">
         <LanguageSwitcher />
         {AUTH_ENABLED && (
-          <div className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 py-2">
+          <div className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2">
             <UserButton />
-            <span className="text-sm text-muted-foreground">{t('nav.account')}</span>
+            <span className="text-sm">{t('nav.account')}</span>
           </div>
         )}
       </div>

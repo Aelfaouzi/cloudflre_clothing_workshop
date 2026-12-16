@@ -1,6 +1,6 @@
 # Clothing Workshop Manager
 
-A production-ready Mini-SaaS for small clothing workshops. Manages fabrics inventory, tailor assignments, production job workflow, and a Kanban dashboard.
+A production-ready Mini-SaaS for small clothing workshops. Follows every store order through 8 production steps, from fabric to delivery, and handles fabric stock, tailors and weekly pay.
 
 ## Tech Stack
 
@@ -18,11 +18,23 @@ A production-ready Mini-SaaS for small clothing workshops. Manages fabrics inven
 
 ## Workflow
 
+Each store order moves through 8 steps. Every step's work is saved as rows, so the whole flow of an order is kept and visible on its page.
+
 ```
-DRAFT → CUTTING → SEWING → READY → DISPATCHED
-  ↓         ↓         ↓       ↓
-CANCELED  CANCELED  CANCELED CANCELED
+1 Fabric → 2 Store order → 3 Cutting → 4 Broderie → 5 Sfifa & Aâkad → 6 Sewing → 7 Finishing → 8 Ready & delivery
+                                        (optional)    (optional)
 ```
+
+- **Steps 1–2:** fabric bought or taken from stock per color, and the color × size grid (SM … 4XL).
+- **Step 3:** running totals per color: pieces cut, meters used, meters wasted. Meters cut from a stock fabric come off `fabrics.current_qty`.
+- **Steps 4–7:** pieces logged in batches with a date. Sewing batches name the tailor.
+- **Step 8:** deliveries to the store. The order becomes `COMPLETED` when every piece is delivered.
+- **The piece chain:** a step can never hold more pieces than the step before it. Steps 4–5 can be marked "not needed for this model".
+- **Costs:** fabric + outside work (price per piece × pieces done, or a fixed amount) + sewing. A weekly-paid tailor costs weekly pay ÷ 6 × days on the order.
+
+Weekly pay runs Monday to Saturday. Advances come off the next pay. Paying a week stores a snapshot and can't be done twice.
+
+The old Jobs board (`/api/jobs`) is still in the API and database but no longer appears in the app.
 
 ---
 
@@ -184,14 +196,39 @@ All routes require `Authorization: Bearer <clerk_token>` header.
 }
 ```
 
-### Dashboard
+### Orders
+Every call that changes an order returns the whole saved order (with a computed `summary`).
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/orders` | All orders with step status |
+| POST | `/api/orders` | Create order (store, model, color × size lines) |
+| GET | `/api/orders/:id` | Order with all saved step data + summary |
+| PATCH | `/api/orders/:id` | Edit order, skip optional steps, cancel / reopen |
+| DELETE | `/api/orders/:id` | Delete (only while no work is saved) |
+| PUT | `/api/orders/:id/fabrics` | Step 1: fabric per color |
+| PUT | `/api/orders/:id/cutting` | Step 3: cutting totals per color |
+| POST / DELETE | `/api/orders/:id/progress[/:logId]` | Steps 4–7: log / remove a batch of pieces |
+| POST / PATCH / DELETE | `/api/orders/:id/costs[/:costId]` | Outside work & supplies |
+| POST / PATCH / DELETE | `/api/orders/:id/tailors[/:otId]` | Step 6: tailors and days on the order |
+| POST / DELETE | `/api/orders/:id/deliveries[/:deliveryId]` | Step 8: deliveries |
+
+### Weekly pay
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/payroll/week?date=YYYY-MM-DD` | The Monday–Saturday week containing `date` (default: this week) |
+| POST | `/api/payroll/week/pay` | Pay the week (`{ "date": "YYYY-MM-DD" }`) |
+| POST | `/api/payroll/advances` | Give an advance |
+| DELETE | `/api/payroll/advances/:id` | Remove an advance not yet taken off |
+
+### Dashboard (legacy, jobs)
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/dashboard` | Full dashboard data |
 
 ---
 
-## State Transition Rules
+## Legacy job state transitions
 
 | Transition | Validation | Action |
 |---|---|---|
@@ -273,7 +310,9 @@ Or connect your GitHub repo to Cloudflare Pages for automatic deployments.
 │   │   ├── repositories/    # DB access layer
 │   │   ├── routes/          # Hono route handlers
 │   │   ├── services/        # Business logic
-│   │   │   └── transition.service.ts  # State machine
+│   │   │   ├── order-flow.ts         # 8-step rules: piece chain, step status, costs
+│   │   │   ├── order.service.ts      # Saving work on orders
+│   │   │   └── payroll.service.ts    # Weekly pay & advances
 │   │   ├── types/           # Shared TypeScript types
 │   │   ├── validators/      # Zod schemas
 │   │   └── utils/           # Errors, response helpers
@@ -284,11 +323,11 @@ Or connect your GitHub repo to Cloudflare Pages for automatic deployments.
         ├── components/
         │   ├── ui/          # shadcn/ui base components
         │   ├── layout/      # Sidebar + Layout
-        │   ├── jobs/        # KanbanBoard, JobCard, JobForm
+        │   ├── orders/      # One component per step, size grid, cost & piece panels
         │   ├── fabrics/     # FabricForm
-        │   └── tailors/     # TailorForm
+        │   └── tailors/     # TailorForm, LevelPill
         ├── hooks/           # React Query hooks
         ├── lib/             # API client, query client, utils
-        ├── pages/           # Dashboard, Jobs, Fabrics, Tailors, Settings
+        ├── pages/           # Orders, NewOrder, OrderDetail, Fabrics, Tailors (& pay), Settings
         └── types/           # Shared TypeScript types
 ```

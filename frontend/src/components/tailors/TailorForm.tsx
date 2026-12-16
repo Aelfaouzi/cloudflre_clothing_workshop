@@ -18,6 +18,7 @@ const schema = z.object({
   name: z.string().min(1),
   phone: z.string().optional(),
   paymentType: z.enum(['per_piece', 'per_week']),
+  level: z.enum(['junior', 'experienced', 'senior']),
   payRatePerPiece: z.coerce.number().min(0).optional(),
   payRatePerWeek: z.coerce.number().min(0).optional(),
   isActive: z.boolean().optional(),
@@ -41,7 +42,8 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
     defaultValues: {
       name: defaultValues?.name ?? '',
       phone: defaultValues?.phone ?? '',
-      paymentType: defaultValues?.paymentType ?? 'per_piece',
+      paymentType: defaultValues?.paymentType ?? 'per_week',
+      level: defaultValues?.level ?? 'junior',
       payRatePerPiece: defaultValues?.payRatePerPiece ?? 0,
       payRatePerWeek: defaultValues?.payRatePerWeek ?? 0,
       isActive: defaultValues?.isActive ?? true,
@@ -80,6 +82,27 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
           />
         </div>
 
+        {/* Experience level */}
+        <div className="space-y-2">
+          <Label>{t('tailors.level')}</Label>
+          <Controller
+            name="level"
+            control={control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger className="min-h-[44px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="junior">{t('levels.junior')}</SelectItem>
+                  <SelectItem value="experienced">{t('levels.experienced')}</SelectItem>
+                  <SelectItem value="senior">{t('levels.senior')}</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </div>
+
         {/* Payment type */}
         <div className="space-y-2">
           <Label>{t('tailors.paymentType')}</Label>
@@ -102,7 +125,7 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
 
         {/* Pay rate — conditional on payment type */}
         {paymentType === 'per_piece' ? (
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2">
             <Label htmlFor="payRatePerPiece">{t('tailors.payRatePerPiece')}</Label>
             <Input
               id="payRatePerPiece"
@@ -115,7 +138,7 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
             />
           </div>
         ) : (
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2">
             <Label htmlFor="payRatePerWeek">{t('tailors.payRatePerWeek')}</Label>
             <Input
               id="payRatePerWeek"

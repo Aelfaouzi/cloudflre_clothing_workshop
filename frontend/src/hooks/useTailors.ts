@@ -28,7 +28,7 @@ export function useCreateTailor() {
     mutationFn: (data: CreateTailorInput) => tailorsApi.create(data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: QUERY_KEYS.tailors })
-      void qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.payroll })
     },
   })
 }
@@ -41,7 +41,7 @@ export function useUpdateTailor() {
     onSuccess: (_, { id }) => {
       void qc.invalidateQueries({ queryKey: QUERY_KEYS.tailors })
       void qc.invalidateQueries({ queryKey: QUERY_KEYS.tailor(id) })
-      void qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.payroll })
     },
   })
 }
@@ -52,7 +52,7 @@ export function useDeleteTailor() {
     mutationFn: (id: string) => tailorsApi.delete(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: QUERY_KEYS.tailors })
-      void qc.invalidateQueries({ queryKey: QUERY_KEYS.dashboard })
+      void qc.invalidateQueries({ queryKey: QUERY_KEYS.payroll })
     },
   })
 }

@@ -5,7 +5,22 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+      },
       colors: {
+        sidebar: {
+          DEFAULT: '#12201C',
+          foreground: '#C9D6D1',
+          active: '#1E3A33',
+          brand: '#1F7A65',
+          // light tint of the workshop green, readable on the dark sidebar (~9:1)
+          accent: '#6FD0B1',
+        },
+        ok: { DEFAULT: '#0B5640', soft: '#DDF0E8' },
+        info: { DEFAULT: '#1D4A8A', soft: '#E3ECF9' },
+        warn: { DEFAULT: '#5A4513', soft: '#F1ECE0' },
+        danger: { DEFAULT: '#8A2A20', soft: '#FBEAE7' },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

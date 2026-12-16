@@ -19,8 +19,9 @@ export const QUERY_KEYS = {
   lowStock: ['fabrics', 'low-stock'] as const,
   tailors: ['tailors'] as const,
   tailor: (id: string) => ['tailors', id] as const,
-  jobs: ['jobs'] as const,
-  job: (id: string) => ['jobs', id] as const,
   designs: ['designs'] as const,
-  dashboard: ['dashboard'] as const,
+  orders: ['orders'] as const,
+  order: (id: string) => ['orders', id] as const,
+  payroll: ['payroll'] as const,
+  payrollWeek: (date: string) => ['payroll', date] as const,
 }
