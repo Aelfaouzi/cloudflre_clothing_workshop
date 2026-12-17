@@ -8,7 +8,7 @@ import { SaveError } from '@/components/orders/parts'
 import { useOrders } from '@/hooks/useOrders'
 import { fmtDay, fmtFullDate, fmtNum, todayISO } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { OrderListItem, OrderStatus, StepState } from '@/types'
+import { STEP_KEYS, type OrderListItem, type OrderStatus, type StepState } from '@/types'
 
 type Tab = OrderStatus | 'ALL'
 const TABS: Tab[] = ['ACTIVE', 'COMPLETED', 'CANCELED', 'ALL']
@@ -211,7 +211,7 @@ function DueDate({ order }: { order: OrderListItem }) {
 
 function StepLegend() {
   const { t } = useTranslation('common')
-  const keys = ['FABRIC', 'ORDER', 'CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'FINISHING', 'DELIVERY'] as const
+  const keys = STEP_KEYS
   return (
     <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {keys.map((k, i) => (

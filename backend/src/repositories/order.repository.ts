@@ -4,6 +4,7 @@ import {
   orders,
   orderFabrics,
   orderProgress,
+  orderProgressWorkers,
   orderCosts,
   orderTailors,
   orderDeliveries,
@@ -29,7 +30,7 @@ export class OrderRepository {
   /** Everything saved for one order, across all 8 steps. */
   async loadDetail(id: string, tenantId: string): Promise<OrderDetailInput> {
     const order = await this.findByIdOrThrow(id, tenantId)
-    const [fabrics, progress, costs, tailorRows, deliveries] = await Promise.all([
+    const [fabrics, progress, costs, tailorRows, deliveries, workers] = await Promise.all([
       this.db.select().from(orderFabrics).where(eq(orderFabrics.orderId, id)).orderBy(asc(orderFabrics.createdAt)),
       this.db.select().from(orderProgress).where(eq(orderProgress.orderId, id)).orderBy(desc(orderProgress.loggedAt), desc(orderProgress.createdAt)),
       this.db.select().from(orderCosts).where(eq(orderCosts.orderId, id)).orderBy(asc(orderCosts.createdAt)),
@@ -40,6 +41,11 @@ export class OrderRepository {
         .where(eq(orderTailors.orderId, id))
         .orderBy(asc(orderTailors.createdAt)),
       this.db.select().from(orderDeliveries).where(eq(orderDeliveries.orderId, id)).orderBy(desc(orderDeliveries.deliveredAt), desc(orderDeliveries.createdAt)),
+      this.db
+        .select({ progressId: orderProgressWorkers.progressId, employeeId: orderProgressWorkers.employeeId })
+        .from(orderProgressWorkers)
+        .innerJoin(orderProgress, eq(orderProgressWorkers.progressId, orderProgress.id))
+        .where(eq(orderProgress.orderId, id)),
     ])
     return {
       order,
@@ -47,6 +53,7 @@ export class OrderRepository {
       progress,
       costs,
       orderTailors: tailorRows.map((r) => ({ ...r.ot, tailor: r.tailor })),
+      workers,
       deliveries,
     }
   }
@@ -94,6 +101,7 @@ export class OrderRepository {
       progress: progressBy.get(order.id) ?? [],
       costs: [],
       orderTailors: [],
+      workers: [],
       deliveries: deliveriesBy.get(order.id) ?? [],
     }))
   }

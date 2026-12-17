@@ -6,7 +6,7 @@
     "main": "Main",
     "orders": "Orders",
     "newOrder": "New order",
-    "tailorsPay": "Tailors & pay"
+    "tailorsPay": "Workers & pay"
   },
   "common": {
     "save": "Save",
@@ -80,7 +80,7 @@
     "weekShort": "wk",
     "activeJobs": "Active Jobs",
     "noTailors": "No tailors yet. Add your first tailor.",
-    "deleteConfirm": "This permanently deletes the tailor. A tailor who has worked on orders can't be deleted: set them to inactive instead.",
+    "deleteConfirm": "This permanently deletes the employee. Someone who has worked on orders can't be deleted: set them to inactive instead.",
     "registerDescription": "Register a new tailor in the system.",
     "totalActive": "total · {{active}} active",
     "namePlaceholder": "Tailor name",
@@ -121,14 +121,18 @@
     "BRODERIE": "Broderie",
     "SFIFA": "Sfifa & Aâkad",
     "SEWING": "Sewing",
-    "FINISHING": "Finishing",
+    "IRONING": "Ironing",
+    "QC": "Quality control",
+    "PACKAGING": "Packaging",
     "DELIVERY": "Ready & delivery"
   },
   "stepDone": {
     "BRODERIE": "embroidered",
     "SFIFA": "done",
     "SEWING": "sewn",
-    "FINISHING": "finished"
+    "IRONING": "ironed",
+    "QC": "checked",
+    "PACKAGING": "packed"
   },
   "stepProgress": {
     "FABRIC": "{{done}} of {{total}} colors have fabric",
@@ -137,7 +141,9 @@
     "BRODERIE": "{{done}} of {{total}} at broderie",
     "SFIFA": "{{done}} of {{total}} done",
     "SEWING": "{{done}} of {{total}} sewn",
-    "FINISHING": "{{done}} of {{total}} finished",
+    "IRONING": "{{done}} of {{total}} ironed",
+    "QC": "{{done}} of {{total}} checked",
+    "PACKAGING": "{{done}} of {{total}} packed",
     "DELIVERY": "{{done}} of {{total}} delivered"
   },
   "models": {
@@ -279,23 +285,14 @@
     "placeholder": {
       "BRODERIE": "Gold collar embroidery",
       "SFIFA": "Sfifa",
-      "FINISHING": "Pressing & labels",
-      "OTHER": "Thread, zips, labels"
+      "OTHER": "Thread, zips, labels",
+      "PACKAGING": "Bags & labels"
     }
   },
   "sewing": {
-    "tailors": "Tailors on this order",
-    "tailor": "Tailor",
-    "level": "Level",
     "rate": "Pay",
     "days": "Days on order",
-    "pieces": "Pieces",
     "cost": "Cost",
-    "noTailors": "No tailor on this order yet.",
-    "tailorsCount": "{{n}} tailors",
-    "chooseTailor": "Choose a tailor",
-    "addTailor": "Add tailor",
-    "costRule": "Weekly-paid tailor: cost = weekly pay ÷ 6 working days × days on this order. Per-piece tailor: pieces × rate. The pay itself goes out every Saturday from Tailors & pay.",
     "perWeek": "{{amount}} / week",
     "perPiece": "{{amount}} / piece",
     "remove": "Remove"
@@ -313,7 +310,6 @@
   "summary": {
     "costTitle": "Cost so far · MAD",
     "fabric": "Fabric",
-    "sewing": "Sewing",
     "expected": "Expected when all {{n}} are done ≈ {{total}} MAD",
     "perPiece": "≈ {{amount}} MAD per piece",
     "whereTitle": "Where the {{n}} pieces are",
@@ -322,13 +318,16 @@
       "WAITING_BRODERIE": "Waiting for broderie",
       "WAITING_SFIFA": "Waiting for Sfifa & Aâkad",
       "WAITING_SEWING": "Waiting for or at sewing",
-      "WAITING_FINISHING": "At finishing",
-      "READY": "Ready in stock",
-      "DELIVERED": "Delivered to the store"
-    }
+      "READY": "Packed, ready to dispatch",
+      "DELIVERED": "Delivered to the store",
+      "WAITING_IRONING": "Waiting for or at ironing",
+      "WAITING_QC": "Waiting for quality control",
+      "WAITING_PACKAGING": "Waiting for packaging"
+    },
+    "labour": "Team labour"
   },
   "payroll": {
-    "title": "Tailors & pay",
+    "title": "Workers & pay",
     "subtitle": "Week of {{start}} – {{end}} · paid on Saturday",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
@@ -338,31 +337,64 @@
     "paidOn": "Paid {{date}} · {{amount}} MAD",
     "payWeek": "Pay the week · {{amount}} MAD",
     "col": {
-      "tailor": "Tailor",
+      "tailor": "Employee",
       "level": "Level",
       "pay": "Weekly pay",
       "workingOn": "Working on",
-      "pieces": "Pieces",
+      "pieces": "Piece share",
       "advance": "Advance",
       "toPay": "To pay Sat"
     },
-    "perPieceHint": "Paid per piece: pieces sewn this week × rate",
-    "tailorsCount": "{{n}} tailors",
-    "piecesNote": "Pieces count the sewing logged this week (Monday to Saturday). Each tailor's cost is split across the orders they work on, so every order shows its real sewing cost.",
-    "inactive": "Inactive tailors ({{n}})",
+    "perPieceHint": "Paid per piece: piece share this week × rate",
+    "piecesNote": "Piece share counts the team batches logged this week (Monday to Saturday), split equally between the people on each batch. It only changes the pay of per-piece employees.",
+    "inactive": "Inactive employees ({{n}})",
     "advancesTitle": "Advances to take off",
     "deleteAdvance": "Delete advance",
     "levelsTitle": "Weekly pay by level",
-    "levelsHint": "Change a tailor's level from Edit when they gain experience.",
+    "levelsHint": "Change someone's level from Edit when they gain experience.",
     "historyTitle": "Last weeks",
     "noHistory": "No week paid yet.",
     "paid": "paid",
-    "advanceHint": "It is taken off the tailor's next weekly pay.",
+    "advanceHint": "It is taken off the person's next weekly pay.",
     "payConfirmTitle": "Pay this week?",
-    "payConfirm": "This saves what each tailor is paid and takes their advances off. A week can only be paid once.",
+    "payConfirm": "This saves what each person is paid and takes their advances off. A week can only be paid once.",
     "confirmPay": "Pay {{amount}} MAD",
-    "advanceTailor": "Tailor",
     "advanceAmount": "Amount (MAD)",
     "saveAdvance": "Give advance"
+  },
+  "roles": {
+    "CUTTING": "Cutting",
+    "EMBROIDERY": "Embroidery",
+    "SEWING": "Sewing",
+    "IRONING": "Ironing",
+    "QC": "Quality control",
+    "PACKAGING": "Packaging"
+  },
+  "team": {
+    "whoWorked": "Who worked on this batch",
+    "optional": "(optional)",
+    "selected": "· {{n}} selected",
+    "noEmployees": "No employees yet. Add your team in Workers & pay.",
+    "showEveryone": "+ {{n}} from other stations",
+    "showStation": "Only this station",
+    "clear": "Clear",
+    "onOrder": "Team on this order",
+    "onOrderHint": "Everyone who worked on a batch joins automatically. Enter the days each person spent on this order to get its labour cost.",
+    "employee": "Employee",
+    "stations": "Stations",
+    "batches": "Batches",
+    "share": "Piece share",
+    "shareHint": "Each batch is shared equally by the people on it",
+    "none": "Nobody yet. People appear here when they are on a batch.",
+    "count": "{{n}} people",
+    "choose": "Choose a person",
+    "add": "Add to team",
+    "costRule": "Weekly-paid: cost = weekly pay ÷ 6 working days × days on this order. Per-piece: piece share × rate (a batch of 40 by 4 people counts 10 each). Pay goes out every Saturday from Workers & pay.",
+    "addEmployee": "Add employee",
+    "editEmployee": "Edit employee",
+    "deleteEmployee": "Delete employee",
+    "namePlaceholder": "Full name",
+    "registerDescription": "Add someone to the team and choose the stations they work at.",
+    "rolesRequired": "Choose at least one station"
   }
 }

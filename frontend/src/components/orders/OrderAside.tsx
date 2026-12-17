@@ -60,7 +60,7 @@ export function CostSummary({ summary }: { summary: OrderSummary }) {
   const rows: { label: string; amount: number }[] = [
     { label: t('summary.fabric'), amount: costs.fabric },
     ...costs.lines.map((l) => ({ label: l.label, amount: l.soFar })),
-    { label: t('summary.sewing'), amount: costs.sewing },
+    { label: t('summary.labour'), amount: costs.labour },
   ]
   return (
     <section aria-labelledby="cost-h" className="rounded-xl border bg-card p-5">

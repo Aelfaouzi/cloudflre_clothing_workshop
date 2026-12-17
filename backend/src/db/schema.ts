@@ -26,6 +26,8 @@ export const tailors = sqliteTable(
     phone: text('phone'),
     paymentType: text('payment_type', { enum: ['per_piece', 'per_week'] }).default('per_piece'),
     level: text('level', { enum: ['junior', 'experienced', 'senior'] }).notNull().default('junior'),
+    /** Comma list of stations the employee works at: CUTTING, EMBROIDERY, SEWING, IRONING, QC, PACKAGING */
+    roles: text('roles').notNull().default('SEWING'),
     payRatePerPiece: real('pay_rate_per_piece').default(0),
     payRatePerWeek: real('pay_rate_per_week').default(0),
     isActive: integer('is_active', { mode: 'boolean' }).default(true),
@@ -154,18 +156,23 @@ export const orderFabrics = sqliteTable('order_fabrics', {
 export const orderProgress = sqliteTable('order_progress', {
   id: text('id').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
-  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'SEWING', 'FINISHING'] }).notNull(),
+  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING'] }).notNull(),
   pieces: integer('pieces').notNull(),
-  tailorId: text('tailor_id').references(() => tailors.id),
   note: text('note'),
   loggedAt: text('logged_at').notNull(),
   createdAt: text('created_at').notNull(),
 })
 
+/** Who worked on a batch. The team shares the batch: there is no quantity per person. */
+export const orderProgressWorkers = sqliteTable('order_progress_workers', {
+  progressId: text('progress_id').notNull().references(() => orderProgress.id, { onDelete: 'cascade' }),
+  employeeId: text('employee_id').notNull().references(() => tailors.id),
+})
+
 export const orderCosts = sqliteTable('order_costs', {
   id: text('id').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
-  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'FINISHING', 'OTHER'] }).notNull(),
+  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'PACKAGING', 'OTHER'] }).notNull(),
   label: text('label').notNull(),
   worker: text('worker'),
   pricePerPiece: real('price_per_piece').notNull().default(0),

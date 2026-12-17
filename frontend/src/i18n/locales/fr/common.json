@@ -6,7 +6,7 @@
     "main": "Principal",
     "orders": "Commandes",
     "newOrder": "Nouvelle commande",
-    "tailorsPay": "Couturiers & paie"
+    "tailorsPay": "Ouvriers & paie"
   },
   "common": {
     "save": "Enregistrer",
@@ -80,7 +80,7 @@
     "weekShort": "sem",
     "activeJobs": "Commandes actives",
     "noTailors": "Aucun tailleur. Ajoutez votre premier tailleur.",
-    "deleteConfirm": "Le couturier sera supprimé définitivement. Un couturier qui a travaillé sur des commandes ne peut pas être supprimé : passez-le en inactif.",
+    "deleteConfirm": "L'employé sera supprimé définitivement. Une personne qui a travaillé sur des commandes ne peut pas être supprimée : passez-la en inactif.",
     "registerDescription": "Enregistrer un nouveau tailleur dans le système.",
     "totalActive": "total · {{active}} actif(s)",
     "namePlaceholder": "Nom du tailleur",
@@ -121,14 +121,18 @@
     "BRODERIE": "Broderie",
     "SFIFA": "Sfifa & Aâkad",
     "SEWING": "Couture",
-    "FINISHING": "Finition",
+    "IRONING": "Repassage",
+    "QC": "Contrôle qualité",
+    "PACKAGING": "Emballage",
     "DELIVERY": "Prêt & livraison"
   },
   "stepDone": {
     "BRODERIE": "brodées",
     "SFIFA": "faites",
     "SEWING": "cousues",
-    "FINISHING": "finies"
+    "IRONING": "repassées",
+    "QC": "contrôlées",
+    "PACKAGING": "emballées"
   },
   "stepProgress": {
     "FABRIC": "{{done}} couleurs sur {{total}} ont leur tissu",
@@ -137,7 +141,9 @@
     "BRODERIE": "{{done}} sur {{total}} à la broderie",
     "SFIFA": "{{done}} sur {{total}} faites",
     "SEWING": "{{done}} sur {{total}} cousues",
-    "FINISHING": "{{done}} sur {{total}} finies",
+    "IRONING": "{{done}} sur {{total}} repassées",
+    "QC": "{{done}} sur {{total}} contrôlées",
+    "PACKAGING": "{{done}} sur {{total}} emballées",
     "DELIVERY": "{{done}} sur {{total}} livrées"
   },
   "models": {
@@ -279,23 +285,14 @@
     "placeholder": {
       "BRODERIE": "Broderie col doré",
       "SFIFA": "Sfifa",
-      "FINISHING": "Repassage & étiquettes",
-      "OTHER": "Fil, fermetures, étiquettes"
+      "OTHER": "Fil, fermetures, étiquettes",
+      "PACKAGING": "Sacs & étiquettes"
     }
   },
   "sewing": {
-    "tailors": "Couturiers sur cette commande",
-    "tailor": "Couturier",
-    "level": "Niveau",
     "rate": "Paie",
     "days": "Jours sur la commande",
-    "pieces": "Pièces",
     "cost": "Coût",
-    "noTailors": "Aucun couturier sur cette commande.",
-    "tailorsCount": "{{n}} couturiers",
-    "chooseTailor": "Choisir un couturier",
-    "addTailor": "Ajouter un couturier",
-    "costRule": "Couturier payé à la semaine : coût = paie hebdo ÷ 6 jours ouvrés × jours sur cette commande. Payé à la pièce : pièces × tarif. La paie elle-même est versée chaque samedi depuis Couturiers & paie.",
     "perWeek": "{{amount}} / semaine",
     "perPiece": "{{amount}} / pièce",
     "remove": "Retirer"
@@ -313,7 +310,6 @@
   "summary": {
     "costTitle": "Coût à ce jour · MAD",
     "fabric": "Tissu",
-    "sewing": "Couture",
     "expected": "Prévu quand les {{n}} seront finies ≈ {{total}} MAD",
     "perPiece": "≈ {{amount}} MAD par pièce",
     "whereTitle": "Où sont les {{n}} pièces",
@@ -322,13 +318,16 @@
       "WAITING_BRODERIE": "En attente de broderie",
       "WAITING_SFIFA": "En attente de Sfifa & Aâkad",
       "WAITING_SEWING": "En attente ou en couture",
-      "WAITING_FINISHING": "En finition",
-      "READY": "Prêtes en stock",
-      "DELIVERED": "Livrées au magasin"
-    }
+      "READY": "Emballées, prêtes à partir",
+      "DELIVERED": "Livrées au magasin",
+      "WAITING_IRONING": "En attente ou au repassage",
+      "WAITING_QC": "En attente de contrôle",
+      "WAITING_PACKAGING": "En attente d'emballage"
+    },
+    "labour": "Main-d'œuvre"
   },
   "payroll": {
-    "title": "Couturiers & paie",
+    "title": "Ouvriers & paie",
     "subtitle": "Semaine du {{start}} au {{end}} · payée le samedi",
     "prevWeek": "Semaine précédente",
     "nextWeek": "Semaine suivante",
@@ -338,31 +337,64 @@
     "paidOn": "Payée le {{date}} · {{amount}} MAD",
     "payWeek": "Payer la semaine · {{amount}} MAD",
     "col": {
-      "tailor": "Couturier",
+      "tailor": "Employé",
       "level": "Niveau",
       "pay": "Paie hebdo",
       "workingOn": "Travaille sur",
-      "pieces": "Pièces",
+      "pieces": "Part de pièces",
       "advance": "Avance",
       "toPay": "À payer sam."
     },
-    "perPieceHint": "Payé à la pièce : pièces cousues cette semaine × tarif",
-    "tailorsCount": "{{n}} couturiers",
-    "piecesNote": "Les pièces comptent la couture saisie cette semaine (lundi à samedi). Le coût de chaque couturier est réparti sur les commandes où il travaille, pour que chaque commande montre son vrai coût de couture.",
-    "inactive": "Couturiers inactifs ({{n}})",
+    "perPieceHint": "Payé à la pièce : part de pièces de la semaine × tarif",
+    "piecesNote": "La part de pièces compte les lots d'équipe saisis cette semaine (lundi à samedi), partagés à parts égales entre les personnes de chaque lot. Elle ne change que la paie des employés payés à la pièce.",
+    "inactive": "Employés inactifs ({{n}})",
     "advancesTitle": "Avances à retenir",
     "deleteAdvance": "Supprimer l'avance",
     "levelsTitle": "Paie hebdo par niveau",
-    "levelsHint": "Changez le niveau d'un couturier depuis Modifier quand il gagne en expérience.",
+    "levelsHint": "Changez le niveau d'une personne depuis Modifier quand elle gagne en expérience.",
     "historyTitle": "Semaines passées",
     "noHistory": "Aucune semaine payée pour l'instant.",
     "paid": "payée",
-    "advanceHint": "Elle est retenue sur la prochaine paie hebdo.",
+    "advanceHint": "Elle est retenue sur la prochaine paie de la personne.",
     "payConfirmTitle": "Payer cette semaine ?",
-    "payConfirm": "Cela enregistre ce que chaque couturier reçoit et retient ses avances. Une semaine ne peut être payée qu'une fois.",
+    "payConfirm": "Cela enregistre ce que chaque personne reçoit et retient ses avances. Une semaine ne peut être payée qu'une fois.",
     "confirmPay": "Payer {{amount}} MAD",
-    "advanceTailor": "Couturier",
     "advanceAmount": "Montant (MAD)",
     "saveAdvance": "Donner l'avance"
+  },
+  "roles": {
+    "CUTTING": "Coupe",
+    "EMBROIDERY": "Broderie",
+    "SEWING": "Couture",
+    "IRONING": "Repassage",
+    "QC": "Contrôle qualité",
+    "PACKAGING": "Emballage"
+  },
+  "team": {
+    "whoWorked": "Qui a travaillé sur ce lot",
+    "optional": "(facultatif)",
+    "selected": "· {{n}} choisis",
+    "noEmployees": "Aucun employé. Ajoutez l'équipe dans Ouvriers & paie.",
+    "showEveryone": "+ {{n}} d'autres postes",
+    "showStation": "Seulement ce poste",
+    "clear": "Effacer",
+    "onOrder": "Équipe sur cette commande",
+    "onOrderHint": "Toute personne sur un lot rejoint l'équipe automatiquement. Saisissez les jours passés par chacun sur cette commande pour obtenir son coût de main-d'œuvre.",
+    "employee": "Employé",
+    "stations": "Postes",
+    "batches": "Lots",
+    "share": "Part de pièces",
+    "shareHint": "Chaque lot est partagé à parts égales entre les personnes présentes",
+    "none": "Personne pour l'instant. Les personnes apparaissent ici dès qu'elles sont sur un lot.",
+    "count": "{{n}} personnes",
+    "choose": "Choisir une personne",
+    "add": "Ajouter à l'équipe",
+    "costRule": "Payé à la semaine : coût = paie hebdo ÷ 6 jours × jours sur cette commande. Payé à la pièce : part de pièces × tarif (un lot de 40 fait par 4 personnes compte 10 chacune). La paie est versée chaque samedi depuis Ouvriers & paie.",
+    "addEmployee": "Ajouter un employé",
+    "editEmployee": "Modifier l'employé",
+    "deleteEmployee": "Supprimer l'employé",
+    "namePlaceholder": "Nom complet",
+    "registerDescription": "Ajoutez une personne à l'équipe et choisissez ses postes.",
+    "rolesRequired": "Choisissez au moins un poste"
   }
 }

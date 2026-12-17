@@ -11,7 +11,7 @@ import DeliveryStep from '@/components/orders/DeliveryStep'
 import FabricStep from '@/components/orders/FabricStep'
 import OrderForm from '@/components/orders/OrderForm'
 import ProgressStep from '@/components/orders/ProgressStep'
-import SewingTailors from '@/components/orders/SewingTailors'
+import TeamOnOrder from '@/components/orders/TeamOnOrder'
 import { CostSummary, PieceLocations, StepTracker } from '@/components/orders/OrderAside'
 import { SizeGridView } from '@/components/orders/SizeGrid'
 import { SaveError, StepCard } from '@/components/orders/parts'
@@ -48,8 +48,8 @@ export default function OrderDetail() {
 
 function OrderPage({ order }: { order: Order }) {
   const { t } = useTranslation('common')
-  const { data: allTailors = [] } = useTailors()
-  const activeTailors = allTailors.filter((tl) => tl.isActive)
+  const { data: allEmployees = [] } = useTailors()
+  const employees = allEmployees.filter((e) => e.isActive)
   const [editing, setEditing] = useState(false)
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
   const edit = useOrderAction(order.id)
@@ -166,23 +166,24 @@ function OrderPage({ order }: { order: Order }) {
 
           <CuttingStep order={order} step={step('CUTTING')} readOnly={readOnly} />
 
-          <ProgressStep order={order} step={logged('BRODERIE')} readOnly={readOnly} optional>
+          <ProgressStep order={order} step={logged('BRODERIE')} readOnly={readOnly} employees={employees} optional>
             <CostTable order={order} step="BRODERIE" readOnly={readOnly} />
           </ProgressStep>
 
-          <ProgressStep order={order} step={logged('SFIFA')} readOnly={readOnly} optional>
+          <ProgressStep order={order} step={logged('SFIFA')} readOnly={readOnly} employees={employees} optional>
             <CostTable order={order} step="SFIFA" readOnly={readOnly} />
           </ProgressStep>
 
-          <ProgressStep order={order} step={logged('SEWING')} readOnly={readOnly} tailors={activeTailors}>
-            <SewingTailors order={order} tailors={activeTailors} readOnly={readOnly} />
-          </ProgressStep>
-
-          <ProgressStep order={order} step={logged('FINISHING')} readOnly={readOnly}>
-            <CostTable order={order} step="FINISHING" readOnly={readOnly} />
+          <ProgressStep order={order} step={logged('SEWING')} readOnly={readOnly} employees={employees} />
+          <ProgressStep order={order} step={logged('IRONING')} readOnly={readOnly} employees={employees} />
+          <ProgressStep order={order} step={logged('QC')} readOnly={readOnly} employees={employees} />
+          <ProgressStep order={order} step={logged('PACKAGING')} readOnly={readOnly} employees={employees}>
+            <CostTable order={order} step="PACKAGING" readOnly={readOnly} />
           </ProgressStep>
 
           <DeliveryStep order={order} step={step('DELIVERY')} readOnly={readOnly} />
+
+          <TeamOnOrder order={order} employees={employees} readOnly={readOnly} />
 
           <section className="rounded-xl border bg-card p-4 md:p-5">
             <CostTable order={order} step="OTHER" readOnly={readOnly} />

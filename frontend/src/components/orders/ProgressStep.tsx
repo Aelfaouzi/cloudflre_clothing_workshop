@@ -6,10 +6,21 @@ import { useOrderAction } from '@/hooks/useOrders'
 import { ordersApi } from '@/lib/api'
 import { fmtDay, fmtNum, parseNum, todayISO } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { LoggedStep, OrderDetail, OrderSummary, PieceStep, StepState, Tailor } from '@/types'
+import { PIECE_STEPS, type EmployeeRole, type LoggedStep, type OrderDetail, type OrderSummary, type PieceStep, type StepState, type Tailor } from '@/types'
 import { FieldLabel, NumberField, PieceBar, SaveError, StepCard, TextField } from './parts'
+import TeamPicker from './TeamPicker'
 
-const PIECE_ORDER: PieceStep[] = ['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'FINISHING', 'DELIVERY']
+const PIECE_ORDER: readonly PieceStep[] = PIECE_STEPS
+
+/** The role whose people are offered first when picking a station's team (null: everyone). */
+const STATION_ROLE: Record<LoggedStep, EmployeeRole | null> = {
+  BRODERIE: 'EMBROIDERY',
+  SFIFA: null,
+  SEWING: 'SEWING',
+  IRONING: 'IRONING',
+  QC: 'QC',
+  PACKAGING: 'PACKAGING',
+}
 
 /** Pieces that have passed the step before this one (skipping steps this model doesn't need). */
 export function upstreamCount(summary: OrderSummary, step: PieceStep): number {
@@ -22,20 +33,21 @@ interface Props {
   order: OrderDetail
   step: StepState & { key: LoggedStep }
   readOnly: boolean
-  /** Sewing batches name the tailor who sewed them */
-  tailors?: Tailor[]
+  /** Active employees, to pick the team that did a batch */
+  employees: Tailor[]
   optional?: boolean
   children?: React.ReactNode
 }
 
-export default function ProgressStep({ order, step, readOnly, tailors, optional, children }: Props) {
+export default function ProgressStep({ order, step, readOnly, employees, optional, children }: Props) {
   const { t } = useTranslation('common')
   const action = useOrderAction(order.id)
   const skipAction = useOrderAction(order.id)
   const [pieces, setPieces] = useState('')
   const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
-  const [tailorId, setTailorId] = useState('')
+  // Start from the team of the last batch at this station: teams usually stay together
+  const [team, setTeam] = useState<string[]>(() => order.progress.find((p) => p.step === step.key)?.workerIds ?? [])
   const [showHistory, setShowHistory] = useState(() => order.progress.some((p) => p.step === step.key))
 
   const key = step.key
@@ -44,8 +56,7 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
   const room = Math.max(0, upstream - step.done)
   const n = Math.round(parseNum(pieces))
   const entries = order.progress.filter((p) => p.step === key)
-  const tailorName = new Map(order.tailors.map((ot) => [ot.tailorId, ot.name]))
-  const withTailor = key === 'SEWING'
+  const nameOf = new Map([...employees.map((e) => [e.id, e.name] as const), ...order.team.map((m) => [m.employeeId, m.name] as const)])
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -56,7 +67,7 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
           pieces: n,
           loggedAt: date,
           note: note.trim() || null,
-          ...(withTailor && { tailorId }),
+          workerIds: team,
         }),
       )
       setPieces('')
@@ -109,7 +120,9 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
           )}
 
           {!readOnly && (
-            <form onSubmit={add} className="flex flex-wrap items-end gap-3 rounded-xl bg-muted p-3">
+            <form onSubmit={add} className="space-y-3 rounded-xl bg-muted p-3">
+              <TeamPicker employees={employees} role={STATION_ROLE[key]} value={team} onChange={setTeam} idPrefix={`tm-${key}`} />
+              <div className="flex flex-wrap items-end gap-3">
               <div className="w-28 space-y-1.5">
                 <FieldLabel htmlFor={`pc-${key}`}>{t('order.pieces')}</FieldLabel>
                 <NumberField
@@ -120,23 +133,6 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
                   placeholder={room > 0 ? String(room) : '0'}
                 />
               </div>
-              {withTailor && (
-                <div className="min-w-[180px] flex-1 space-y-1.5">
-                  <FieldLabel htmlFor={`tl-${key}`}>{t('sewing.tailor')}</FieldLabel>
-                  <select
-                    id={`tl-${key}`}
-                    value={tailorId}
-                    onChange={(e) => setTailorId(e.target.value)}
-                    required
-                    className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base"
-                  >
-                    <option value="">{t('sewing.chooseTailor')}</option>
-                    {(tailors ?? []).map((tl) => (
-                      <option key={tl.id} value={tl.id}>{tl.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
               <div className="w-40 space-y-1.5">
                 <FieldLabel htmlFor={`dt-${key}`}>{t('order.date')}</FieldLabel>
                 <TextField id={`dt-${key}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -148,11 +144,12 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
               <Button
                 type="submit"
                 className="min-h-[44px] px-5 font-bold"
-                disabled={action.isPending || n <= 0 || n > room || (withTailor && !tailorId)}
+                disabled={action.isPending || n <= 0 || n > room}
               >
                 {action.isPending ? t('common.saving') : t('order.logPieces')}
               </Button>
-              <p className="basis-full text-xs text-muted-foreground">{t('order.maxHere', { n: fmtNum(room) })}</p>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('order.maxHere', { n: fmtNum(room) })}</p>
             </form>
           )}
           <SaveError error={action.error} />
@@ -175,8 +172,13 @@ export default function ProgressStep({ order, step, readOnly, tailors, optional,
                   <li key={p.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                     <span className="w-16 shrink-0 text-muted-foreground">{fmtDay(p.loggedAt)}</span>
                     <strong className="w-16 shrink-0 tabular">+{fmtNum(p.pieces)}</strong>
-                    <span className={cn('min-w-0 flex-1 truncate', !p.note && !p.tailorId && 'text-muted-foreground')}>
-                      {[p.tailorId ? tailorName.get(p.tailorId) : null, p.note].filter(Boolean).join(' · ') || '—'}
+                    <span className={cn('min-w-0 flex-1', !p.note && p.workerIds.length === 0 && 'text-muted-foreground')}>
+                      {p.workerIds.length > 0 && (
+                        <span className="font-semibold">{p.workerIds.map((id) => nameOf.get(id) ?? '?').join(', ')}</span>
+                      )}
+                      {p.workerIds.length > 0 && p.note && ' · '}
+                      {p.note}
+                      {p.workerIds.length === 0 && !p.note && '—'}
                     </span>
                     {!readOnly && (
                       <button

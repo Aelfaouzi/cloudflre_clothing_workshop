@@ -69,15 +69,16 @@ export const saveCuttingSchema = z.object({
 })
 
 export const logProgressSchema = z.object({
-  step: z.enum(['BRODERIE', 'SFIFA', 'SEWING', 'FINISHING']),
+  step: z.enum(['BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING']),
   pieces: z.number().int().min(1).max(100000),
-  tailorId: z.string().optional().nullable(),
+  /** Who worked on the batch — any number of people, no quantity per person */
+  workerIds: z.array(z.string().min(1)).max(40).optional().default([]),
   note: z.string().max(300).optional().nullable(),
   loggedAt: isoDate.optional(),
 })
 
 export const costSchema = z.object({
-  step: z.enum(['BRODERIE', 'SFIFA', 'FINISHING', 'OTHER']),
+  step: z.enum(['BRODERIE', 'SFIFA', 'PACKAGING', 'OTHER']),
   label: z.string().trim().min(1).max(80),
   worker: z.string().max(80).optional().nullable(),
   pricePerPiece: money.optional().default(0),

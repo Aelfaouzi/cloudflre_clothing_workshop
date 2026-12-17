@@ -1,9 +1,10 @@
-import { and, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { AppDb } from '../db'
 import {
   orders,
   orderProgress,
+  orderProgressWorkers,
   orderTailors,
   payrollItems,
   payrollRuns,
@@ -13,7 +14,7 @@ import {
 import type { TailorRepository } from '../repositories/tailor.repository'
 import { BusinessError, ConflictError, NotFoundError } from '../utils/errors'
 import { generateId, now } from '../utils/id'
-import { round2 } from './order-flow'
+import { pieceShares, round2 } from './order-flow'
 
 type Batch = [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]
 
@@ -45,19 +46,19 @@ export class PayrollService {
     const [allTailors, run, pieces, unsettled, working, history] = await Promise.all([
       this.tailorRepo.findAll(tenantId),
       this.findRun(tenantId, weekStart),
+      // Every team batch logged this week, at any station, with who was on it
       this.db
-        .select({ tailorId: orderProgress.tailorId, pieces: sql<number>`SUM(${orderProgress.pieces})` })
-        .from(orderProgress)
+        .select({ id: orderProgress.id, pieces: orderProgress.pieces, employeeId: orderProgressWorkers.employeeId })
+        .from(orderProgressWorkers)
+        .innerJoin(orderProgress, eq(orderProgressWorkers.progressId, orderProgress.id))
         .innerJoin(orders, eq(orderProgress.orderId, orders.id))
         .where(
           and(
             eq(orders.tenantId, tenantId),
-            eq(orderProgress.step, 'SEWING'),
             gte(orderProgress.loggedAt, weekStart),
             lte(orderProgress.loggedAt, weekEnd),
           ),
-        )
-        .groupBy(orderProgress.tailorId),
+        ),
       this.unsettledAdvances(tenantId, weekEnd),
       this.db
         .select({ tailorId: orderTailors.tailorId, orderId: orders.id, orderNumber: orders.orderNumber })
@@ -72,7 +73,10 @@ export class PayrollService {
         .limit(8),
     ])
 
-    const piecesBy = new Map(pieces.map((p) => [p.tailorId, Number(p.pieces) || 0]))
+    // Each person's share of the batches they were on (a batch of 40 by 4 people = 10 each)
+    const batches = new Map(pieces.map((p) => [p.id, { id: p.id, pieces: p.pieces }]))
+    const shares = pieceShares([...batches.values()], pieces.map((p) => ({ progressId: p.id, employeeId: p.employeeId })))
+    const piecesBy = new Map([...shares].map(([id, n]) => [id, round2(n)]))
     const advancesBy = new Map<string, number>()
     for (const a of unsettled) advancesBy.set(a.tailorId, round2((advancesBy.get(a.tailorId) ?? 0) + a.amount))
     const ordersBy = new Map<string, { id: string; orderNumber: string }[]>()
@@ -88,6 +92,7 @@ export class PayrollService {
           tailorId: item.tailorId,
           name: item.tailorName,
           level: item.level,
+          roles: tailorById.get(item.tailorId)?.roles ?? '',
           paymentType: tailorById.get(item.tailorId)?.paymentType ?? 'per_week',
           basePay: item.basePay,
           piecesThisWeek: piecesBy.get(item.tailorId) ?? 0,
@@ -105,6 +110,7 @@ export class PayrollService {
               tailorId: t.id,
               name: t.name,
               level: t.level,
+              roles: t.roles,
               paymentType: t.paymentType,
               basePay: base,
               piecesThisWeek: p,
@@ -130,7 +136,7 @@ export class PayrollService {
       rows,
       totals: {
         basePay: round2(rows.reduce((s, r) => s + r.basePay, 0)),
-        pieces: rows.reduce((s, r) => s + r.piecesThisWeek, 0),
+        pieces: round2(rows.reduce((s, r) => s + r.piecesThisWeek, 0)),
         advances: round2(rows.reduce((s, r) => s + r.advances, 0)),
         toPay: round2(rows.reduce((s, r) => s + r.toPay, 0)),
       },

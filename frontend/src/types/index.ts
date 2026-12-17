@@ -20,6 +20,14 @@ export interface Fabric {
 export type PaymentType = 'per_piece' | 'per_week'
 export type TailorLevel = 'junior' | 'experienced' | 'senior'
 
+/** Stations an employee works at (stored as a comma list in `roles`) */
+export const EMPLOYEE_ROLES = ['CUTTING', 'EMBROIDERY', 'SEWING', 'IRONING', 'QC', 'PACKAGING'] as const
+export type EmployeeRole = (typeof EMPLOYEE_ROLES)[number]
+
+export function rolesOf(e: { roles?: string | null }): EmployeeRole[] {
+  return (e.roles ?? '').split(',').filter((r): r is EmployeeRole => (EMPLOYEE_ROLES as readonly string[]).includes(r))
+}
+
 export interface Tailor {
   id: string
   tenantId: string
@@ -27,6 +35,7 @@ export interface Tailor {
   phone: string | null
   paymentType: PaymentType
   level: TailorLevel
+  roles: string
   payRatePerPiece: number
   payRatePerWeek: number
   isActive: boolean
@@ -85,6 +94,7 @@ export interface CreateTailorInput {
   phone?: string
   paymentType?: PaymentType
   level?: TailorLevel
+  roles?: EmployeeRole[]
   payRatePerPiece?: number
   payRatePerWeek?: number
   isActive?: boolean
@@ -95,6 +105,7 @@ export interface UpdateTailorInput {
   phone?: string
   paymentType?: PaymentType
   level?: TailorLevel
+  roles?: EmployeeRole[]
   payRatePerPiece?: number
   payRatePerWeek?: number
   isActive?: boolean
@@ -108,12 +119,13 @@ export type Size = (typeof SIZES)[number]
 export const MODEL_TYPES = ['JELABA', 'GANDOURA', 'KAFTAN', 'TAKCHITA', 'OTHER'] as const
 export type ModelType = (typeof MODEL_TYPES)[number]
 
-export const STEP_KEYS = ['FABRIC', 'ORDER', 'CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'FINISHING', 'DELIVERY'] as const
+export const STEP_KEYS = ['FABRIC', 'ORDER', 'CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING', 'DELIVERY'] as const
 export type StepKey = (typeof STEP_KEYS)[number]
-export type PieceStep = 'CUTTING' | 'BRODERIE' | 'SFIFA' | 'SEWING' | 'FINISHING' | 'DELIVERY'
-export type LoggedStep = 'BRODERIE' | 'SFIFA' | 'SEWING' | 'FINISHING'
+export const PIECE_STEPS = ['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING', 'DELIVERY'] as const
+export type PieceStep = (typeof PIECE_STEPS)[number]
+export type LoggedStep = 'BRODERIE' | 'SFIFA' | 'SEWING' | 'IRONING' | 'QC' | 'PACKAGING'
 export type OptionalStep = 'BRODERIE' | 'SFIFA'
-export type CostStep = 'BRODERIE' | 'SFIFA' | 'FINISHING' | 'OTHER'
+export type CostStep = 'BRODERIE' | 'SFIFA' | 'PACKAGING' | 'OTHER'
 export type StepStatus = 'DONE' | 'IN_PROGRESS' | 'NOT_STARTED' | 'SKIPPED'
 export type OrderStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELED'
 
@@ -165,7 +177,8 @@ export interface OrderProgressEntry {
   id: string
   step: LoggedStep
   pieces: number
-  tailorId: string | null
+  /** Who worked on the batch; the quantity is shared, never split per person */
+  workerIds: string[]
   note: string | null
   loggedAt: string
   createdAt: string
@@ -180,12 +193,14 @@ export interface OrderCost {
   fixedAmount: number
 }
 
-export interface OrderTailor {
+/** Someone who has worked on the order, at any station */
+export interface TeamMember {
   id: string
-  tailorId: string
+  employeeId: string
   daysWorked: number
   name: string
   level: TailorLevel
+  roles: string
   paymentType: PaymentType
   payRatePerWeek: number
   payRatePerPiece: number
@@ -212,8 +227,8 @@ export interface OrderSummary {
   costs: {
     fabric: number
     lines: { id: string; step: CostStep; label: string; soFar: number; expected: number }[]
-    sewing: number
-    tailors: { tailorId: string; pieces: number; cost: number }[]
+    labour: number
+    team: { employeeId: string; pieces: number; batches: number; cost: number }[]
     soFar: number
     expected: number
     perPiece: number
@@ -237,7 +252,7 @@ export interface OrderDetail {
   fabrics: OrderFabric[]
   progress: OrderProgressEntry[]
   costs: OrderCost[]
-  tailors: OrderTailor[]
+  team: TeamMember[]
   deliveries: OrderDelivery[]
   summary: OrderSummary
 }
@@ -274,7 +289,7 @@ export interface SaveCuttingInput {
 export interface LogProgressInput {
   step: LoggedStep
   pieces: number
-  tailorId?: string | null
+  workerIds?: string[]
   note?: string | null
   loggedAt?: string
 }
@@ -299,6 +314,7 @@ export interface PayrollRow {
   tailorId: string
   name: string
   level: TailorLevel
+  roles: string
   paymentType: PaymentType
   basePay: number
   piecesThisWeek: number

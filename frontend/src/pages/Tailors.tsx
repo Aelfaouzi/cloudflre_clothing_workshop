@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import TailorForm from '@/components/tailors/TailorForm'
-import { LevelPill } from '@/components/tailors/LevelPill'
+import { LevelPill, RolePill } from '@/components/tailors/LevelPill'
 import { FieldLabel, NumberField, SaveError, TextField, tableCls } from '@/components/orders/parts'
 import { useCreateTailor, useDeleteTailor, useTailors, useUpdateTailor } from '@/hooks/useTailors'
 import { useDeleteAdvance, useGiveAdvance, usePayWeek, usePayrollWeek } from '@/hooks/usePayroll'
 import { addDaysISO, fmtDay, fmtNum, parseNum, todayISO } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { Tailor } from '@/types'
+import { rolesOf, type Tailor } from '@/types'
 
 export default function Tailors() {
   const { t } = useTranslation('common')
@@ -79,7 +79,7 @@ export default function Tailors() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="min-h-[44px] font-bold" onClick={() => setDialog('create')}>
             <UserPlus className="h-4 w-4" />
-            {t('tailors.addTailor')}
+            {t('team.addEmployee')}
           </Button>
           <Button variant="outline" className="min-h-[44px] font-bold" onClick={() => setDialog('advance')} disabled={tailors.length === 0}>
             <HandCoins className="h-4 w-4" />
@@ -109,14 +109,14 @@ export default function Tailors() {
           {isLoading ? (
             <Skeleton className="h-64" />
           ) : !week || week.rows.length === 0 ? (
-            <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{t('tailors.noTailors')}</p>
+            <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{t('team.noEmployees')}</p>
           ) : (
             <div className={tableCls.wrap}>
               <table className={cn(tableCls.table, 'min-w-[860px]')}>
                 <thead>
                   <tr>
                     <th scope="col" className={tableCls.th}>{t('payroll.col.tailor')}</th>
-                    <th scope="col" className={tableCls.th}>{t('payroll.col.level')}</th>
+                    <th scope="col" className={tableCls.th}>{t('team.stations')}</th>
                     <th scope="col" className={cn(tableCls.th, 'text-end')}>{t('payroll.col.pay')}</th>
                     <th scope="col" className={tableCls.th}>{t('payroll.col.workingOn')}</th>
                     <th scope="col" className={cn(tableCls.th, 'text-end')}>{t('payroll.col.pieces')}</th>
@@ -132,9 +132,18 @@ export default function Tailors() {
                       <tr key={r.tailorId}>
                         <th scope="row" className={cn(tableCls.td, 'text-start')}>
                           <div className="font-bold">{r.name}</div>
-                          {tailor?.phone && <div className="text-xs font-medium text-muted-foreground">{tailor.phone}</div>}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <LevelPill level={r.level} />
+                            {tailor?.phone && <span className="text-xs font-medium text-muted-foreground">{tailor.phone}</span>}
+                          </div>
                         </th>
-                        <td className={tableCls.td}><LevelPill level={r.level} /></td>
+                        <td className={tableCls.td}>
+                          <div className="flex flex-wrap gap-1">
+                            {rolesOf(r).map((role) => (
+                              <RolePill key={role} role={role} />
+                            ))}
+                          </div>
+                        </td>
                         <td className={cn(tableCls.td, 'text-end tabular')}>
                           {r.paymentType === 'per_week' ? (
                             fmtNum(r.basePay)
@@ -160,7 +169,7 @@ export default function Tailors() {
                             </div>
                           )}
                         </td>
-                        <td className={cn(tableCls.td, 'text-end tabular')}>{fmtNum(r.piecesThisWeek)}</td>
+                        <td className={cn(tableCls.td, 'text-end tabular')}>{fmtNum(r.piecesThisWeek, 1)}</td>
                         <td className={cn(tableCls.td, 'text-end tabular', r.advances > 0 ? 'text-danger' : 'text-muted-foreground')}>
                           {r.advances > 0 ? `−${fmtNum(r.advances)}` : '—'}
                         </td>
@@ -173,7 +182,7 @@ export default function Tailors() {
                               <button
                                 type="button"
                                 onClick={() => setEditing(tailor)}
-                                aria-label={`${t('tailors.editTailor')} · ${r.name}`}
+                                aria-label={`${t('team.editEmployee')} · ${r.name}`}
                                 className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 <Pencil className="h-4 w-4" />
@@ -181,7 +190,7 @@ export default function Tailors() {
                               <button
                                 type="button"
                                 onClick={() => setDeleting(tailor)}
-                                aria-label={`${t('tailors.deleteTailor')} · ${r.name}`}
+                                aria-label={`${t('team.deleteEmployee')} · ${r.name}`}
                                 className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-danger-soft hover:text-danger"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -196,11 +205,11 @@ export default function Tailors() {
                 <tfoot>
                   <tr>
                     <th scope="row" colSpan={2} className={cn(tableCls.tfoot, 'text-start')}>
-                      {t('payroll.tailorsCount', { n: week.rows.length })}
+                      {t('team.count', { n: week.rows.length })}
                     </th>
                     <td className={cn(tableCls.tfoot, 'text-end tabular')}>{fmtNum(week.totals.basePay)}</td>
                     <td className={tableCls.tfoot} />
-                    <td className={cn(tableCls.tfoot, 'text-end tabular')}>{fmtNum(week.totals.pieces)}</td>
+                    <td className={cn(tableCls.tfoot, 'text-end tabular')}>{fmtNum(week.totals.pieces, 1)}</td>
                     <td className={cn(tableCls.tfoot, 'text-end tabular')}>{week.totals.advances > 0 ? `−${fmtNum(week.totals.advances)}` : '—'}</td>
                     <td className={cn(tableCls.tfoot, 'text-end text-base tabular')}>{fmtNum(week.totals.toPay)}</td>
                     <td className={tableCls.tfoot} />
@@ -224,7 +233,7 @@ export default function Tailors() {
                     <button
                       type="button"
                       onClick={() => setEditing(tl)}
-                      aria-label={`${t('tailors.editTailor')} · ${tl.name}`}
+                      aria-label={`${t('team.editEmployee')} · ${tl.name}`}
                       className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
                     >
                       <Pencil className="h-4 w-4" />
@@ -317,8 +326,8 @@ export default function Tailors() {
       <Dialog open={dialog === 'create'} onOpenChange={(o) => !o && setDialog(null)}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-xl sm:w-full">
           <DialogHeader>
-            <DialogTitle>{t('tailors.addTailor')}</DialogTitle>
-            <DialogDescription>{t('tailors.registerDescription')}</DialogDescription>
+            <DialogTitle>{t('team.addEmployee')}</DialogTitle>
+            <DialogDescription>{t('team.registerDescription')}</DialogDescription>
           </DialogHeader>
           <TailorForm
             onSubmit={async (values) => {
@@ -340,7 +349,7 @@ export default function Tailors() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-xl sm:w-full">
           <DialogHeader>
-            <DialogTitle>{t('tailors.editTailor')}</DialogTitle>
+            <DialogTitle>{t('team.editEmployee')}</DialogTitle>
             <DialogDescription>{editing?.name}</DialogDescription>
           </DialogHeader>
           {editing && (
@@ -367,7 +376,7 @@ export default function Tailors() {
       <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-xl sm:w-full">
           <DialogHeader>
-            <DialogTitle>{t('tailors.deleteTailor')}</DialogTitle>
+            <DialogTitle>{t('team.deleteEmployee')}</DialogTitle>
             <DialogDescription>{t('tailors.deleteConfirm')}</DialogDescription>
           </DialogHeader>
           <SaveError error={deleteTailor.error} />
@@ -473,7 +482,7 @@ function AdvanceForm({ tailors, onDone }: { tailors: Tailor[]; onDone: () => voi
       }}
     >
       <div className="space-y-1.5">
-        <FieldLabel htmlFor="adv-tailor">{t('payroll.advanceTailor')}</FieldLabel>
+        <FieldLabel htmlFor="adv-tailor">{t('team.employee')}</FieldLabel>
         <select
           id="adv-tailor"
           required
@@ -481,7 +490,7 @@ function AdvanceForm({ tailors, onDone }: { tailors: Tailor[]; onDone: () => voi
           onChange={(e) => setTailorId(e.target.value)}
           className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base"
         >
-          <option value="">{t('sewing.chooseTailor')}</option>
+          <option value="">{t('team.choose')}</option>
           {tailors.map((tl) => (
             <option key={tl.id} value={tl.id}>{tl.name}</option>
           ))}

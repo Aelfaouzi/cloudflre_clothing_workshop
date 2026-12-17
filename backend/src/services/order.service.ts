@@ -1,14 +1,16 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { AppDb } from '../db'
 import {
   orders,
   orderFabrics,
   orderProgress,
+  orderProgressWorkers,
   orderCosts,
   orderTailors,
   orderDeliveries,
   fabrics,
+  tailors,
   type Order,
 } from '../db/schema'
 import type { OrderRepository } from '../repositories/order.repository'
@@ -86,18 +88,22 @@ export class OrderService {
   private present(input: OrderDetailInput) {
     const { order, ...rest } = input
     const { linesJson: _lines, skippedSteps: _skipped, ...orderFields } = order
+    const teamOf = new Map<string, string[]>()
+    for (const w of rest.workers) teamOf.set(w.progressId, [...(teamOf.get(w.progressId) ?? []), w.employeeId])
     return {
       ...orderFields,
       lines: parseLines(order.linesJson),
       fabrics: rest.fabrics,
-      progress: rest.progress,
+      progress: rest.progress.map((p) => ({ ...p, workerIds: teamOf.get(p.id) ?? [] })),
       costs: rest.costs,
-      tailors: rest.orderTailors.map((ot) => ({
+      // Everyone who has worked on the order, at any station
+      team: rest.orderTailors.map((ot) => ({
         id: ot.id,
-        tailorId: ot.tailorId,
+        employeeId: ot.tailorId,
         daysWorked: ot.daysWorked,
         name: ot.tailor.name,
         level: ot.tailor.level,
+        roles: ot.tailor.roles,
         paymentType: ot.tailor.paymentType,
         payRatePerWeek: ot.tailor.payRatePerWeek,
         payRatePerPiece: ot.tailor.payRatePerPiece,
@@ -359,40 +365,46 @@ export class OrderService {
     counts[input.step] += input.pieces
     assertPieceChain(counts, skipped, linesTotal(parseLines(detail.order.linesJson)))
 
-    const ts = now()
-    const stmts: BatchItem<'sqlite'>[] = []
-    let tailorId: string | null = null
-    if (input.step === 'SEWING') {
-      if (!input.tailorId) throw new BusinessError('Choose the tailor who sewed these pieces')
-      await this.tailorRepo.findByIdOrThrow(input.tailorId, tenantId)
-      tailorId = input.tailorId
-      // First batch from this tailor puts them on the order
-      if (!detail.orderTailors.some((ot) => ot.tailorId === tailorId)) {
-        stmts.push(
-          this.db.insert(orderTailors).values({
-            id: generateId(),
-            orderId: id,
-            tailorId,
-            daysWorked: 0,
-            createdAt: ts,
-            updatedAt: ts,
-          }),
-        )
-      }
+    // The team that did the batch: any number of people, the quantity is never split per person
+    const workerIds = [...new Set(input.workerIds ?? [])]
+    if (workerIds.length > 0) {
+      const found = await this.db
+        .select({ id: tailors.id })
+        .from(tailors)
+        .where(and(eq(tailors.tenantId, tenantId), inArray(tailors.id, workerIds)))
+      if (found.length !== workerIds.length) throw new NotFoundError('Employee')
     }
 
-    stmts.push(
+    const ts = now()
+    const progressId = generateId()
+    const stmts: BatchItem<'sqlite'>[] = [
       this.db.insert(orderProgress).values({
-        id: generateId(),
+        id: progressId,
         orderId: id,
         step: input.step,
         pieces: input.pieces,
-        tailorId,
         note: input.note ?? null,
         loggedAt: input.loggedAt ?? today(),
         createdAt: ts,
       }),
-    )
+    ]
+    if (workerIds.length > 0) {
+      stmts.push(this.db.insert(orderProgressWorkers).values(workerIds.map((employeeId) => ({ progressId, employeeId }))))
+    }
+    // Anyone working on the order for the first time joins the order's team
+    const onOrder = new Set(detail.orderTailors.map((ot) => ot.tailorId))
+    for (const employeeId of workerIds.filter((w) => !onOrder.has(w))) {
+      stmts.push(
+        this.db.insert(orderTailors).values({
+          id: generateId(),
+          orderId: id,
+          tailorId: employeeId,
+          daysWorked: 0,
+          createdAt: ts,
+          updatedAt: ts,
+        }),
+      )
+    }
     stmts.push(this.touch(id))
     await this.db.batch(stmts as Batch)
     return this.getDetail(id, tenantId)
@@ -466,7 +478,7 @@ export class OrderService {
     const detail = await this.loadOpen(id, tenantId)
     await this.tailorRepo.findByIdOrThrow(input.tailorId, tenantId)
     if (detail.orderTailors.some((ot) => ot.tailorId === input.tailorId)) {
-      throw new ConflictError('This tailor is already on the order')
+      throw new ConflictError('This employee is already on the order')
     }
     const ts = now()
     await this.db.batch([
@@ -485,7 +497,7 @@ export class OrderService {
 
   async updateTailorDays(id: string, tenantId: string, orderTailorId: string, daysWorked: number) {
     const detail = await this.loadOpen(id, tenantId)
-    if (!detail.orderTailors.some((ot) => ot.id === orderTailorId)) throw new NotFoundError('Tailor on order')
+    if (!detail.orderTailors.some((ot) => ot.id === orderTailorId)) throw new NotFoundError('Employee on order')
     await this.db.batch([
       this.db.update(orderTailors).set({ daysWorked, updatedAt: now() }).where(eq(orderTailors.id, orderTailorId)),
       this.touch(id),
@@ -496,9 +508,9 @@ export class OrderService {
   async removeTailor(id: string, tenantId: string, orderTailorId: string) {
     const detail = await this.loadOpen(id, tenantId)
     const ot = detail.orderTailors.find((t) => t.id === orderTailorId)
-    if (!ot) throw new NotFoundError('Tailor on order')
-    if (detail.progress.some((p) => p.step === 'SEWING' && p.tailorId === ot.tailorId)) {
-      throw new BusinessError(`${ot.tailor.name} has sewn pieces on this order. Delete those entries first`)
+    if (!ot) throw new NotFoundError('Employee on order')
+    if (detail.workers.some((w) => w.employeeId === ot.tailorId)) {
+      throw new BusinessError(`${ot.tailor.name} is on batches of this order. Delete those entries first`)
     }
     await this.db.batch([this.db.delete(orderTailors).where(eq(orderTailors.id, orderTailorId)), this.touch(id)])
     return this.getDetail(id, tenantId)

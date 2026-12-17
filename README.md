@@ -18,19 +18,22 @@ A production-ready Mini-SaaS for small clothing workshops. Follows every store o
 
 ## Workflow
 
-Each store order moves through 8 steps. Every step's work is saved as rows, so the whole flow of an order is kept and visible on its page.
+Each store order moves through 10 steps. Every step's work is saved as rows, so the whole flow of an order is kept and visible on its page.
 
 ```
-1 Fabric → 2 Store order → 3 Cutting → 4 Broderie → 5 Sfifa & Aâkad → 6 Sewing → 7 Finishing → 8 Ready & delivery
-                                        (optional)    (optional)
+1 Fabric → 2 Store order → 3 Cutting → 4 Broderie → 5 Sfifa & Aâkad → 6 Sewing
+         → 7 Ironing → 8 Quality control → 9 Packaging → 10 Ready & delivery
+(4 and 5 are optional per model)
 ```
 
 - **Steps 1–2:** fabric bought or taken from stock per color, and the color × size grid (SM … 4XL).
 - **Step 3:** running totals per color: pieces cut, meters used, meters wasted. Meters cut from a stock fabric come off `fabrics.current_qty`.
-- **Steps 4–7:** pieces logged in batches with a date. Sewing batches name the tailor.
-- **Step 8:** deliveries to the store. The order becomes `COMPLETED` when every piece is delivered.
+- **Steps 4–9 (stations):** pieces are logged as **team batches**: a batch lists who worked on it, with no quantity per person. People on a batch join the order's team automatically.
+- **Step 10:** deliveries to the store. The order becomes `COMPLETED` when every piece is delivered.
 - **The piece chain:** a step can never hold more pieces than the step before it. Steps 4–5 can be marked "not needed for this model".
-- **Costs:** fabric + outside work (price per piece × pieces done, or a fixed amount) + sewing. A weekly-paid tailor costs weekly pay ÷ 6 × days on the order.
+- **Costs:** fabric + outside work (price per piece × pieces done, or a fixed amount) + sewing. Team labour: a weekly-paid employee costs weekly pay ÷ 6 × days on the order; a per-piece employee is paid their share of the batches (a batch of 40 by 4 people = 10 each).
+
+Employees have one or more **roles** (cutting, embroidery, sewing, ironing, quality control, packaging). The station picker offers that station's people first. The API keeps the `/api/tailors` path and the `tailors` table for employees.
 
 Weekly pay runs Monday to Saturday. Advances come off the next pay. Paying a week stores a snapshot and can't be done twice.
 

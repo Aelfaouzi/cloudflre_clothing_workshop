@@ -31,7 +31,7 @@ export default function DeliveryStep({ order, step, readOnly }: { order: OrderDe
   }
 
   return (
-    <StepCard step="DELIVERY" number={8} status={step.status}>
+    <StepCard step="DELIVERY" number={step.number} status={step.status}>
       <dl className="grid grid-cols-3 gap-3">
         <div className="rounded-lg bg-ok-soft px-3 py-2.5 text-ok">
           <dt className="text-xs font-bold">{t('delivery.readyNow')}</dt>

@@ -12,13 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { Tailor } from '@/types'
+import { EMPLOYEE_ROLES, rolesOf, type Tailor } from '@/types'
 
 const schema = z.object({
   name: z.string().min(1),
   phone: z.string().optional(),
   paymentType: z.enum(['per_piece', 'per_week']),
   level: z.enum(['junior', 'experienced', 'senior']),
+  roles: z.array(z.enum(EMPLOYEE_ROLES)).min(1),
   payRatePerPiece: z.coerce.number().min(0).optional(),
   payRatePerWeek: z.coerce.number().min(0).optional(),
   isActive: z.boolean().optional(),
@@ -44,6 +45,7 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
       phone: defaultValues?.phone ?? '',
       paymentType: defaultValues?.paymentType ?? 'per_week',
       level: defaultValues?.level ?? 'junior',
+      roles: defaultValues ? rolesOf(defaultValues) : ['SEWING'],
       payRatePerPiece: defaultValues?.payRatePerPiece ?? 0,
       payRatePerWeek: defaultValues?.payRatePerWeek ?? 0,
       isActive: defaultValues?.isActive ?? true,
@@ -61,7 +63,7 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
           <Input
             id="name"
             className="min-h-[44px]"
-            placeholder={t('tailors.namePlaceholder')}
+            placeholder={t('team.namePlaceholder')}
             {...register('name')}
           />
           {errors.name && (
@@ -81,6 +83,37 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
             {...register('phone')}
           />
         </div>
+
+        {/* Stations this person works at */}
+        <fieldset className="space-y-2 sm:col-span-2">
+          <legend className="text-sm font-medium">{t('team.stations')} *</legend>
+          <Controller
+            name="roles"
+            control={control}
+            render={({ field }) => (
+              <div className="flex flex-wrap gap-2">
+                {EMPLOYEE_ROLES.map((r) => {
+                  const on = field.value.includes(r)
+                  return (
+                    <label
+                      key={r}
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${on ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-card'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[hsl(var(--primary))]"
+                        checked={on}
+                        onChange={() => field.onChange(on ? field.value.filter((v) => v !== r) : [...field.value, r])}
+                      />
+                      {t(`roles.${r}`)}
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          />
+          {errors.roles && <p className="text-xs text-destructive">{t('team.rolesRequired')}</p>}
+        </fieldset>
 
         {/* Experience level */}
         <div className="space-y-2">
@@ -183,7 +216,7 @@ export default function TailorForm({ defaultValues, onSubmit, onCancel, isLoadin
           {t('common.cancel')}
         </Button>
         <Button type="submit" className="min-h-[44px]" disabled={isLoading}>
-          {isLoading ? t('common.saving') : isEdit ? t('tailors.editTailor') : t('tailors.addTailor')}
+          {isLoading ? t('common.saving') : isEdit ? t('team.editEmployee') : t('team.addEmployee')}
         </Button>
       </div>
     </form>
