@@ -3,8 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth, SignIn, SignUp } from '@clerk/clerk-react'
 import { setAuthTokenGetter } from '@/lib/api'
 import Layout from '@/components/layout/Layout'
-import Dashboard from '@/pages/Dashboard'
-import Jobs from '@/pages/Jobs'
+import Orders from '@/pages/Orders'
+import NewOrder from '@/pages/NewOrder'
+import OrderDetail from '@/pages/OrderDetail'
 import Fabrics from '@/pages/Fabrics'
 import Tailors from '@/pages/Tailors'
 import Settings from '@/pages/Settings'
@@ -47,14 +48,18 @@ function PublicRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="jobs" element={<Jobs />} />
+        <Route index element={<Navigate to="/orders" replace />} />
+        <Route path="orders" element={<Orders />} />
+        <Route path="orders/new" element={<NewOrder />} />
+        <Route path="orders/:id" element={<OrderDetail />} />
+        {/* Old links: the job board and dashboard were replaced by orders */}
+        <Route path="dashboard" element={<Navigate to="/orders" replace />} />
+        <Route path="jobs" element={<Navigate to="/orders" replace />} />
         <Route path="fabrics" element={<Fabrics />} />
         <Route path="tailors" element={<Tailors />} />
         <Route path="settings" element={<Settings />} />
       </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/orders" replace />} />
     </Routes>
   )
 }
@@ -76,7 +81,7 @@ export default function App() {
           path="/sign-in"
           element={
             <div className="flex min-h-screen items-center justify-center bg-muted/30">
-              <SignIn routing="hash" signUpUrl="/sign-up" fallbackRedirectUrl="/dashboard" />
+              <SignIn routing="hash" signUpUrl="/sign-up" fallbackRedirectUrl="/orders" />
             </div>
           }
         />
@@ -84,7 +89,7 @@ export default function App() {
           path="/sign-up"
           element={
             <div className="flex min-h-screen items-center justify-center bg-muted/30">
-              <SignUp routing="hash" signInUrl="/sign-in" fallbackRedirectUrl="/dashboard" />
+              <SignUp routing="hash" signInUrl="/sign-in" fallbackRedirectUrl="/orders" />
             </div>
           }
         />
@@ -96,9 +101,13 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="jobs" element={<Jobs />} />
+          <Route index element={<Navigate to="/orders" replace />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="orders/new" element={<NewOrder />} />
+          <Route path="orders/:id" element={<OrderDetail />} />
+          {/* Old links: the job board and dashboard were replaced by orders */}
+          <Route path="dashboard" element={<Navigate to="/orders" replace />} />
+          <Route path="jobs" element={<Navigate to="/orders" replace />} />
           <Route path="fabrics" element={<Fabrics />} />
           <Route path="tailors" element={<Tailors />} />
           <Route path="settings" element={<Settings />} />
