@@ -5,8 +5,10 @@ import { useOrderAction } from '@/hooks/useOrders'
 import { ordersApi } from '@/lib/api'
 import { fmtMeters, fmtNum, parseNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { OrderDetail, StepState } from '@/types'
-import { FieldLabel, Num, NumberField, SaveError, StepCard, TextField, tableCls } from './parts'
+import type { OrderDetail, StepState, Tailor } from '@/types'
+import { Num, NumberField, SaveError, StepCard, tableCls } from './parts'
+import TeamPicker from './TeamPicker'
+import StepCost from './StepCost'
 import { lineSum } from './SizeGrid'
 
 interface Row {
@@ -35,11 +37,22 @@ function rowsFrom(order: OrderDetail): Row[] {
   })
 }
 
-export default function CuttingStep({ order, step, readOnly }: { order: OrderDetail; step: StepState; readOnly: boolean }) {
+export default function CuttingStep({
+  order,
+  step,
+  readOnly,
+  employees,
+}: {
+  order: OrderDetail
+  step: StepState
+  readOnly: boolean
+  /** Active employees, to pick who cut the order */
+  employees: Tailor[]
+}) {
   const { t } = useTranslation('common')
   const action = useOrderAction(order.id)
   const [rows, setRows] = useState<Row[]>(() => rowsFrom(order))
-  const [cutter, setCutter] = useState(order.cutterName ?? '')
+  const [cutters, setCutters] = useState<string[]>(order.cutterIds)
   const [dirty, setDirty] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
 
@@ -47,7 +60,7 @@ export default function CuttingStep({ order, step, readOnly }: { order: OrderDet
   if (seen !== order.updatedAt && !dirty) {
     setSeen(order.updatedAt)
     setRows(rowsFrom(order))
-    setCutter(order.cutterName ?? '')
+    setCutters(order.cutterIds)
   }
 
   const update = (color: string, patch: Partial<Row>) => {
@@ -60,7 +73,7 @@ export default function CuttingStep({ order, step, readOnly }: { order: OrderDet
     try {
       await action.mutateAsync(() =>
         ordersApi.saveCutting(order.id, {
-          cutterName: cutter.trim() || null,
+          cutterIds: cutters,
           colors: rows.map((r) => ({
             color: r.color,
             piecesCut: Math.round(parseNum(r.piecesCut)),
@@ -83,7 +96,7 @@ export default function CuttingStep({ order, step, readOnly }: { order: OrderDet
   const wastePct = used + wasted > 0 ? (wasted / (used + wasted)) * 100 : 0
 
   return (
-    <StepCard step="CUTTING" number={3} status={step.status}>
+    <StepCard step="CUTTING" number={3} status={step.status} cost={order.summary.costs.byStep.CUTTING.total}>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t('cutting.piecesCut')} value={`${fmtNum(cut)} / ${fmtNum(order.summary.totalPieces)}`} />
         <Stat
@@ -100,20 +113,33 @@ export default function CuttingStep({ order, step, readOnly }: { order: OrderDet
         <Stat label={t('cutting.leftOver')} value={`${fmtMeters(Math.max(0, given - used - wasted))} m`} />
       </dl>
 
-      <div className="max-w-xs space-y-1.5">
-        <FieldLabel htmlFor={`cutter-${order.id}`}>{t('cutting.cutter')}</FieldLabel>
-        <TextField
-          id={`cutter-${order.id}`}
-          value={cutter}
-          disabled={readOnly}
-          onChange={(e) => {
-            setCutter(e.target.value)
-            setDirty(true)
-            setSavedAt(null)
-          }}
-          placeholder={t('cutting.cutterPlaceholder')}
-        />
-      </div>
+      {readOnly ? (
+        cutters.length > 0 && (
+          <p className="text-sm">
+            <strong>{t('cutting.cutBy')}</strong>{' '}
+            {cutters.map((id) => order.team.find((m) => m.employeeId === id)?.name ?? '?').join(', ')}
+          </p>
+        )
+      ) : (
+        <div className="rounded-xl bg-muted p-3">
+          <TeamPicker
+            employees={employees}
+            role="CUTTING"
+            value={cutters}
+            onChange={(ids) => {
+              setCutters(ids)
+              setDirty(true)
+              setSavedAt(null)
+            }}
+            idPrefix={`cut-${order.id}`}
+            legend={t('cutting.whoCut')}
+          />
+        </div>
+      )}
+      {/* Orders cut before cutters were picked from the team kept a typed name */}
+      {order.cutterName && cutters.length === 0 && (
+        <p className="text-xs text-muted-foreground">{t('cutting.typedCutter', { name: order.cutterName })}</p>
+      )}
 
       <div className={tableCls.wrap}>
         <table className={cn(tableCls.table, 'min-w-[720px]')}>
@@ -189,6 +215,8 @@ export default function CuttingStep({ order, step, readOnly }: { order: OrderDet
         </div>
       )}
       <SaveError error={action.error} />
+
+      <StepCost order={order} step="CUTTING" readOnly={readOnly} />
     </StepCard>
   )
 }

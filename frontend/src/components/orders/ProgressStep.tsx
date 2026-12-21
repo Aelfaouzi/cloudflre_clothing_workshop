@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { PIECE_STEPS, type EmployeeRole, type LoggedStep, type OrderDetail, type OrderSummary, type PieceStep, type StepState, type Tailor } from '@/types'
 import { FieldLabel, NumberField, PieceBar, SaveError, StepCard, TextField } from './parts'
 import TeamPicker from './TeamPicker'
+import StepCost from './StepCost'
 
 const PIECE_ORDER: readonly PieceStep[] = PIECE_STEPS
 
@@ -92,6 +93,7 @@ export default function ProgressStep({ order, step, readOnly, employees, optiona
       step={key}
       number={step.number}
       status={step.status}
+      cost={order.summary.costs.byStep[step.key].total}
       actions={
         optional && !readOnly ? (
           <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -155,6 +157,8 @@ export default function ProgressStep({ order, step, readOnly, employees, optiona
           <SaveError error={action.error} />
 
           {children}
+
+          <StepCost order={order} step={key} readOnly={readOnly} />
 
           <details
             className="rounded-xl border"

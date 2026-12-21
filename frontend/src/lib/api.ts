@@ -104,10 +104,8 @@ export const ordersApi = {
     request<OrderDetail>(`/orders/${id}/costs/${costId}`, { method: 'PATCH', ...json(data) }),
   deleteCost: (id: string, costId: string) => request<OrderDetail>(`/orders/${id}/costs/${costId}`, { method: 'DELETE' }),
   /** Team on the order (any station). The API keeps its original /tailors path. */
-  addTeamMember: (id: string, employeeId: string, daysWorked = 0) =>
-    request<OrderDetail>(`/orders/${id}/tailors`, { method: 'POST', ...json({ tailorId: employeeId, daysWorked }) }),
-  updateTeamDays: (id: string, otId: string, daysWorked: number) =>
-    request<OrderDetail>(`/orders/${id}/tailors/${otId}`, { method: 'PATCH', ...json({ daysWorked }) }),
+  addTeamMember: (id: string, employeeId: string) =>
+    request<OrderDetail>(`/orders/${id}/tailors`, { method: 'POST', ...json({ tailorId: employeeId }) }),
   removeTeamMember: (id: string, otId: string) => request<OrderDetail>(`/orders/${id}/tailors/${otId}`, { method: 'DELETE' }),
   addDelivery: (id: string, data: DeliveryInput) =>
     request<OrderDetail>(`/orders/${id}/deliveries`, { method: 'POST', ...json(data) }),

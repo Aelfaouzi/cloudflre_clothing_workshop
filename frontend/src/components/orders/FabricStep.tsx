@@ -94,7 +94,7 @@ export default function FabricStep({ order, step, readOnly }: { order: OrderDeta
   const totalCost = rows.reduce((s, r) => s + parseNum(r.metersBought) * parseNum(r.costPerMeter), 0)
 
   return (
-    <StepCard step="FABRIC" number={1} status={step.status}>
+    <StepCard step="FABRIC" number={1} status={step.status} cost={order.summary.costs.fabric}>
       {order.metersPerPiece > 0 && (
         <p className="text-sm text-muted-foreground">
           {t('fabric.hint', {

@@ -131,6 +131,8 @@ export const orders = sqliteTable('orders', {
   linesJson: text('lines_json').notNull().default('[]'),
   skippedSteps: text('skipped_steps').notNull().default(''),
   cutterName: text('cutter_name'),
+  /** Comma list of employee ids who cut the order */
+  cutterIds: text('cutter_ids').notNull().default(''),
   status: text('status', { enum: ['ACTIVE', 'COMPLETED', 'CANCELED'] }).notNull().default('ACTIVE'),
   notes: text('notes'),
   createdAt: text('created_at').notNull(),
@@ -172,7 +174,7 @@ export const orderProgressWorkers = sqliteTable('order_progress_workers', {
 export const orderCosts = sqliteTable('order_costs', {
   id: text('id').primaryKey(),
   orderId: text('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
-  step: text('step', { enum: ['BRODERIE', 'SFIFA', 'PACKAGING', 'OTHER'] }).notNull(),
+  step: text('step', { enum: ['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING', 'OTHER'] }).notNull(),
   label: text('label').notNull(),
   worker: text('worker'),
   pricePerPiece: real('price_per_piece').notNull().default(0),

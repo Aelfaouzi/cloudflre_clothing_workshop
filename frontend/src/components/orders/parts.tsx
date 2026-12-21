@@ -26,12 +26,15 @@ export function StepCard({
   step,
   number,
   status,
+  cost,
   actions,
   children,
 }: {
   step: StepKey
   number: number
   status: StepStatus
+  /** Cost of the step so far (MAD), shown next to its title */
+  cost?: number
   actions?: React.ReactNode
   children: React.ReactNode
 }) {
@@ -56,6 +59,14 @@ export function StepCard({
           {t(`steps.${step}`)}
         </h2>
         <StatusPill status={status} />
+        {cost !== undefined && cost > 0 && (
+          <a
+            href={`#cost-${step}`}
+            className="inline-flex items-center rounded-full border bg-card px-2.5 py-0.5 text-xs font-extrabold text-foreground no-underline hover:bg-muted"
+          >
+            <Num>{fmtNum(cost)}</Num>&nbsp;{t('common.mad')}
+          </a>
+        )}
         {actions && <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
       <div className="space-y-4 p-4 md:p-5">{children}</div>

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { OrderSummary, StepState } from '@/types'
+import type { OrderSummary, StepState, WorkStep } from '@/types'
 import { Num } from './parts'
 
 /** The 8 steps in a row; each one jumps to its section. */
@@ -57,10 +57,15 @@ export function StepTracker({ steps, current }: { steps: StepState[]; current: s
 export function CostSummary({ summary }: { summary: OrderSummary }) {
   const { t } = useTranslation('common')
   const { costs } = summary
-  const rows: { label: string; amount: number }[] = [
-    { label: t('summary.fabric'), amount: costs.fabric },
-    ...costs.lines.map((l) => ({ label: l.label, amount: l.soFar })),
-    { label: t('summary.labour'), amount: costs.labour },
+  // One line per step that has cost something so far, in flow order
+  const workSteps: WorkStep[] = ['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING']
+  const rows: { label: string; amount: number; href?: string }[] = [
+    { label: t('steps.FABRIC'), amount: costs.fabric, href: '#step-FABRIC' },
+    ...workSteps
+      .filter((s) => costs.byStep[s].total > 0)
+      .map((s) => ({ label: t(`steps.${s}`), amount: costs.byStep[s].total, href: `#cost-${s}` })),
+    ...(costs.labourUnassigned > 0 ? [{ label: t('summary.unassigned'), amount: costs.labourUnassigned, href: '#team-h' }] : []),
+    ...(costs.other > 0 ? [{ label: t('costs.otherTitle'), amount: costs.other }] : []),
   ]
   return (
     <section aria-labelledby="cost-h" className="rounded-xl border bg-card p-5">
@@ -69,7 +74,15 @@ export function CostSummary({ summary }: { summary: OrderSummary }) {
       <dl className="mt-4 space-y-2 text-sm">
         {rows.map((r, i) => (
           <div key={i} className="flex items-baseline justify-between gap-3">
-            <dt className="min-w-0 truncate text-muted-foreground">{r.label}</dt>
+            <dt className="min-w-0 truncate text-muted-foreground">
+              {r.href ? (
+                <a href={r.href} className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                  {r.label}
+                </a>
+              ) : (
+                r.label
+              )}
+            </dt>
             <dd className="font-bold tabular">{fmtNum(r.amount)}</dd>
           </div>
         ))}

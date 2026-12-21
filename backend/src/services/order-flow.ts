@@ -10,12 +10,12 @@
  * (you can't sew what wasn't cut), skipping the optional steps a model doesn't need.
  */
 import type { Order, OrderCost, OrderDelivery, OrderFabric, OrderProgress, OrderTailor, Tailor } from '../db/schema'
+import { BusinessError } from '../utils/errors'
 
 export interface BatchWorker {
   progressId: string
   employeeId: string
 }
-import { BusinessError } from '../utils/errors'
 
 export const SIZES = ['SM', 'MD', 'LG', 'XL', '2XL', '3XL', '4XL'] as const
 export type Size = (typeof SIZES)[number]
@@ -46,7 +46,8 @@ export type LoggedStep = (typeof LOGGED_STEPS)[number]
 export const OPTIONAL_STEPS = ['BRODERIE', 'SFIFA'] as const
 export type OptionalStep = (typeof OPTIONAL_STEPS)[number]
 
-export const WORKING_DAYS_PER_WEEK = 6
+/** Cutting is saved as totals per color; for sharing work it counts as one batch done by the cutters. */
+const CUTTING_BATCH = '__cutting'
 
 export interface OrderLine {
   color: string
@@ -174,16 +175,18 @@ export function pieceShares(
   return shares
 }
 
-/** Cost of one employee's work on an order. Weekly-paid: a share of the week per day spent. */
-export function employeeOrderCost(
+/**
+ * What one worker costs a step:
+ * - paid per week: their full weekly pay, as the workshop pays it
+ * - paid per piece: the pieces they worked on at the step × their price per piece
+ */
+export function stepWorkerCost(
   employee: Pick<Tailor, 'paymentType' | 'payRatePerWeek' | 'payRatePerPiece'>,
-  daysWorked: number,
-  pieceShare: number,
+  pieces: number,
 ): number {
-  if (employee.paymentType === 'per_week') {
-    return round2(((employee.payRatePerWeek ?? 0) / WORKING_DAYS_PER_WEEK) * daysWorked)
-  }
-  return round2((employee.payRatePerPiece ?? 0) * pieceShare)
+  return employee.paymentType === 'per_week'
+    ? round2(employee.payRatePerWeek ?? 0)
+    : round2((employee.payRatePerPiece ?? 0) * pieces)
 }
 
 export interface OrderDetailInput {
@@ -254,22 +257,69 @@ export function summarize(input: OrderDetailInput) {
       expected: round2(c.pricePerPiece * totalPieces + c.fixedAmount),
     }
   })
-  // Team labour: who worked on the order, days spent, and their share of the batches
-  const shares = pieceShares(progress, workers)
-  const teamCosts = orderTailors.map((ot) => ({
-    employeeId: ot.tailorId,
-    pieces: round2(shares.get(ot.tailorId) ?? 0),
-    batches: new Set(workers.filter((w) => w.employeeId === ot.tailorId).map((w) => w.progressId)).size,
-    cost: employeeOrderCost(ot.tailor, ot.daysWorked, shares.get(ot.tailorId) ?? 0),
-  }))
+  // Team labour. Cutting is saved as totals, not batches, so it counts as one batch shared by the cutters.
+  const cutterIds = order.cutterIds ? order.cutterIds.split(',') : []
+  const allBatches = [
+    ...progress.map((p) => ({ id: p.id, pieces: p.pieces, step: p.step as PieceStep })),
+    ...(cutterIds.length > 0 ? [{ id: CUTTING_BATCH, pieces: counts.CUTTING, step: 'CUTTING' as PieceStep }] : []),
+  ]
+  const allWorkers = [...workers, ...cutterIds.map((employeeId) => ({ progressId: CUTTING_BATCH, employeeId }))]
+  const shares = pieceShares(allBatches, allWorkers)
+  const employee = new Map(orderTailors.map((ot) => [ot.tailorId, ot.tailor]))
+
+  // Pieces each person worked on at each step (a batch is shared equally by the people on it)
+  const teamOf = new Map<string, string[]>()
+  for (const w of allWorkers) teamOf.set(w.progressId, [...(teamOf.get(w.progressId) ?? []), w.employeeId])
+  const stepShares = new Map<PieceStep, Map<string, number>>()
+  for (const b of allBatches) {
+    const team = teamOf.get(b.id) ?? []
+    const m = stepShares.get(b.step) ?? new Map<string, number>()
+    for (const id of team) m.set(id, (m.get(id) ?? 0) + b.pieces / team.length)
+    stepShares.set(b.step, m)
+  }
+
+  // Cost of each step: its workers (weekly pay, or pieces × price) + the extra costs added to it
+  const byStep = Object.fromEntries(
+    PIECE_STEPS.filter((s) => s !== 'DELIVERY').map((step) => {
+      const workersAtStep = [...(stepShares.get(step) ?? new Map<string, number>())].map(([employeeId, share]) => {
+        const e = employee.get(employeeId)
+        return { employeeId, share: round2(share), cost: e ? stepWorkerCost(e, share) : 0 }
+      })
+      const labour = round2(workersAtStep.reduce((s, w) => s + w.cost, 0))
+      const extra = round2(costLines.filter((c) => c.step === step).reduce((s, c) => s + c.soFar, 0))
+      return [step, { labour, extra, total: round2(labour + extra), workers: workersAtStep }]
+    }),
+  ) as Record<Exclude<PieceStep, 'DELIVERY'>, { labour: number; extra: number; total: number; workers: { employeeId: string; share: number; cost: number }[] }>
+
+  // Each person's cost on the order = what they cost each step they worked on
+  const teamCosts = orderTailors.map((ot) => {
+    const steps = Object.values(byStep).flatMap((b) => b.workers.filter((w) => w.employeeId === ot.tailorId))
+    return {
+      employeeId: ot.tailorId,
+      pieces: round2(shares.get(ot.tailorId) ?? 0),
+      batches: new Set(allWorkers.filter((w) => w.employeeId === ot.tailorId).map((w) => w.progressId)).size,
+      steps: steps.length,
+      // Someone added to the team by hand, not on any step yet: their weekly pay still counts once
+      cost: steps.length > 0 ? round2(steps.reduce((s, w) => s + w.cost, 0)) : stepWorkerCost(ot.tailor, 0),
+    }
+  })
   const labourCost = round2(teamCosts.reduce((s, t) => s + t.cost, 0))
+  const labourUnassigned = round2(teamCosts.filter((tc) => tc.steps === 0).reduce((s, tc) => s + tc.cost, 0))
   const soFar = round2(fabricCost + costLines.reduce((s, c) => s + c.soFar, 0) + labourCost)
 
-  // Labour still to come: assume the station work left costs the same as the work done so far
+  // Labour still to come: weekly pay is already counted in full; per-piece work left is
+  // estimated at the per-piece cost of the station work done so far
   const stations = activePieceSteps(skipped).filter((s): s is LoggedStep => (LOGGED_STEPS as readonly string[]).includes(s))
   const workDone = stations.reduce((s, st) => s + counts[st], 0)
   const workTotal = stations.length * totalPieces
-  const labourExpected = workDone > 0 && workTotal > 0 ? (labourCost * workTotal) / workDone : labourCost
+  const perPieceLabour = round2(
+    Object.values(byStep).reduce(
+      (s, b) => s + b.workers.filter((w) => employee.get(w.employeeId)?.paymentType !== 'per_week').reduce((x, w) => x + w.cost, 0),
+      0,
+    ),
+  )
+  const labourExpected =
+    workDone > 0 && workTotal > 0 ? labourCost - perPieceLabour + (perPieceLabour * workTotal) / workDone : labourCost
   const expected = round2(fabricCost + costLines.reduce((s, c) => s + c.expected, 0) + labourExpected)
 
   return {
@@ -287,6 +337,9 @@ export function summarize(input: OrderDetailInput) {
       lines: costLines,
       labour: labourCost,
       team: teamCosts,
+      byStep,
+      labourUnassigned,
+      other: round2(costLines.filter((c) => c.step === 'OTHER').reduce((s, c) => s + c.soFar, 0)),
       soFar,
       expected,
       perPiece: totalPieces > 0 ? round2(expected / totalPieces) : 0,

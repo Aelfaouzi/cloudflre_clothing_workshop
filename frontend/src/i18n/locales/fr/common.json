@@ -260,8 +260,6 @@
     "waste": "Chute",
     "wastePct": "{{pct}} % du tissu",
     "leftOver": "Reste",
-    "cutter": "Coupeur",
-    "cutterPlaceholder": "Nom",
     "color": "Couleur",
     "ordered": "Commandé",
     "cutSoFar": "Coupé à ce jour",
@@ -270,10 +268,12 @@
     "metersWasted": "Mètres perdus",
     "toGo": "encore {{n}}",
     "stockNote": "Les mètres coupés dans un tissu du stock sont retirés du stock à l'enregistrement. Les baisser remet des mètres en stock.",
-    "save": "Enregistrer la coupe"
+    "save": "Enregistrer la coupe",
+    "whoCut": "Qui a coupé cette commande",
+    "cutBy": "Coupé par",
+    "typedCutter": "Coupeur saisi avant : {{name}}. Choisissez les coupeurs ci-dessus pour le remplacer."
   },
   "costs": {
-    "title": "Coût de cette étape",
     "otherTitle": "Fournitures & autres coûts",
     "work": "Travail",
     "worker": "Fait par",
@@ -286,12 +286,16 @@
       "BRODERIE": "Broderie col doré",
       "SFIFA": "Sfifa",
       "OTHER": "Fil, fermetures, étiquettes",
-      "PACKAGING": "Sacs & étiquettes"
-    }
+      "PACKAGING": "Sacs & étiquettes",
+      "CUTTING": "Lames, patrons papier",
+      "SEWING": "Fil, fermetures, boutons",
+      "IRONING": "Vapeur, électricité",
+      "QC": "Retouches"
+    },
+    "extraTitle": "Autres coûts de cette étape"
   },
   "sewing": {
     "rate": "Paie",
-    "days": "Jours sur la commande",
     "cost": "Coût",
     "perWeek": "{{amount}} / semaine",
     "perPiece": "{{amount}} / pièce",
@@ -324,7 +328,7 @@
       "WAITING_QC": "En attente de contrôle",
       "WAITING_PACKAGING": "En attente d'emballage"
     },
-    "labour": "Main-d'œuvre"
+    "unassigned": "Équipe, pas encore sur une étape"
   },
   "payroll": {
     "title": "Ouvriers & paie",
@@ -379,7 +383,7 @@
     "showStation": "Seulement ce poste",
     "clear": "Effacer",
     "onOrder": "Équipe sur cette commande",
-    "onOrderHint": "Toute personne sur un lot rejoint l'équipe automatiquement. Saisissez les jours passés par chacun sur cette commande pour obtenir son coût de main-d'œuvre.",
+    "onOrderHint": "Toute personne sur un lot rejoint l'équipe automatiquement, avec les pièces travaillées et ce qu'elle coûte à cette commande.",
     "employee": "Employé",
     "stations": "Postes",
     "batches": "Lots",
@@ -389,12 +393,19 @@
     "count": "{{n}} personnes",
     "choose": "Choisir une personne",
     "add": "Ajouter à l'équipe",
-    "costRule": "Payé à la semaine : coût = paie hebdo ÷ 6 jours × jours sur cette commande. Payé à la pièce : part de pièces × tarif (un lot de 40 fait par 4 personnes compte 10 chacune). La paie est versée chaque samedi depuis Ouvriers & paie.",
+    "costRule": "Payé à la semaine : le montant hebdo compte pour chaque étape où il travaille. Payé à la pièce : pièces travaillées × prix par pièce (un lot de 40 fait par 4 personnes compte 10 pièces chacune). La paie est versée chaque samedi depuis Ouvriers & paie.",
     "addEmployee": "Ajouter un employé",
     "editEmployee": "Modifier l'employé",
     "deleteEmployee": "Supprimer l'employé",
     "namePlaceholder": "Nom complet",
     "registerDescription": "Ajoutez une personne à l'équipe et choisissez ses postes.",
     "rolesRequired": "Choisissez au moins un poste"
+  },
+  "stepCost": {
+    "title": "Coût de cette étape",
+    "labour": "Ouvriers",
+    "noWorkers": "Aucun ouvrier sur cette étape. Choisissez qui a travaillé en saisissant des pièces.",
+    "pieces": "Pièces travaillées",
+    "weekly": "paie hebdo"
   }
 }

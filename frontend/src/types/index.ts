@@ -125,7 +125,15 @@ export const PIECE_STEPS = ['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING',
 export type PieceStep = (typeof PIECE_STEPS)[number]
 export type LoggedStep = 'BRODERIE' | 'SFIFA' | 'SEWING' | 'IRONING' | 'QC' | 'PACKAGING'
 export type OptionalStep = 'BRODERIE' | 'SFIFA'
-export type CostStep = 'BRODERIE' | 'SFIFA' | 'PACKAGING' | 'OTHER'
+export type CostStep = 'CUTTING' | 'BRODERIE' | 'SFIFA' | 'SEWING' | 'IRONING' | 'QC' | 'PACKAGING' | 'OTHER'
+export type WorkStep = Exclude<PieceStep, 'DELIVERY'>
+
+export interface StepCost {
+  labour: number
+  extra: number
+  total: number
+  workers: { employeeId: string; share: number; cost: number }[]
+}
 export type StepStatus = 'DONE' | 'IN_PROGRESS' | 'NOT_STARTED' | 'SKIPPED'
 export type OrderStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELED'
 
@@ -197,7 +205,6 @@ export interface OrderCost {
 export interface TeamMember {
   id: string
   employeeId: string
-  daysWorked: number
   name: string
   level: TailorLevel
   roles: string
@@ -228,7 +235,13 @@ export interface OrderSummary {
     fabric: number
     lines: { id: string; step: CostStep; label: string; soFar: number; expected: number }[]
     labour: number
-    team: { employeeId: string; pieces: number; batches: number; cost: number }[]
+    /** cost: weekly pay for each step a weekly-paid person worked on; pieces × price for per-piece */
+    team: { employeeId: string; pieces: number; batches: number; steps: number; cost: number }[]
+    /** Each work step's labour (its workers) + extra costs added to it */
+    byStep: Record<WorkStep, StepCost>
+    /** Team members with days on the order but not on any batch yet */
+    labourUnassigned: number
+    other: number
     soFar: number
     expected: number
     perPiece: number
@@ -243,7 +256,9 @@ export interface OrderDetail {
   designName: string
   dueDate: string | null
   metersPerPiece: number
+  /** Typed cutter name on orders saved before cutters were picked from the team */
   cutterName: string | null
+  cutterIds: string[]
   status: OrderStatus
   notes: string | null
   createdAt: string
@@ -282,7 +297,7 @@ export interface SaveFabricInput {
 }
 
 export interface SaveCuttingInput {
-  cutterName?: string | null
+  cutterIds?: string[]
   colors: { color: string; piecesCut: number; metersUsed: number; metersWasted: number }[]
 }
 
