@@ -15,12 +15,15 @@ export default function TeamPicker({
   value,
   onChange,
   idPrefix,
+  legend,
 }: {
   employees: Tailor[]
   role: EmployeeRole | null
   value: string[]
   onChange: (ids: string[]) => void
   idPrefix: string
+  /** Defaults to "Who worked on this batch" */
+  legend?: string
 }) {
   const { t } = useTranslation('common')
   const [showAll, setShowAll] = useState(false)
@@ -36,7 +39,7 @@ export default function TeamPicker({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-bold">
-        {t('team.whoWorked')}{' '}
+        {legend ?? t('team.whoWorked')}{' '}
         <span className="font-medium text-muted-foreground">
           {value.length > 0 ? t('team.selected', { n: value.length }) : t('team.optional')}
         </span>

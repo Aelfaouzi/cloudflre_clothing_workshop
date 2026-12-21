@@ -4,15 +4,15 @@ import { Trash2, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useOrderAction } from '@/hooks/useOrders'
 import { ordersApi } from '@/lib/api'
-import { fmtNum, parseNum } from '@/lib/format'
+import { fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { rolesOf, type OrderDetail, type TeamMember, type Tailor } from '@/types'
-import { NumberField, SaveError, tableCls } from './parts'
+import { SaveError, tableCls } from './parts'
 import { LevelPill, RolePill } from '@/components/tailors/LevelPill'
 
 /**
- * Everyone who has worked on the order, at any station: days spent on it, their share of the
- * team batches, and what that costs the order. People join automatically when they're on a batch.
+ * Everyone who has worked on the order, at any station: the pieces they worked on and what
+ * they cost the order. People join automatically when they're on a batch.
  */
 export default function TeamOnOrder({ order, employees, readOnly }: { order: OrderDetail; employees: Tailor[]; readOnly: boolean }) {
   const { t } = useTranslation('common')
@@ -22,7 +22,6 @@ export default function TeamOnOrder({ order, employees, readOnly }: { order: Ord
   const costBy = new Map(order.summary.costs.team.map((c) => [c.employeeId, c]))
   const onOrder = new Set(order.team.map((m) => m.employeeId))
   const available = employees.filter((e) => !onOrder.has(e.id))
-  const totalDays = order.team.reduce((s, m) => s + m.daysWorked, 0)
 
   const add = async () => {
     try {
@@ -46,7 +45,6 @@ export default function TeamOnOrder({ order, employees, readOnly }: { order: Ord
               <th scope="col" className={tableCls.th}>{t('team.employee')}</th>
               <th scope="col" className={tableCls.th}>{t('team.stations')}</th>
               <th scope="col" className={cn(tableCls.th, 'text-end')}>{t('sewing.rate')}</th>
-              <th scope="col" className={cn(tableCls.th, 'w-28 text-end')}>{t('sewing.days')}</th>
               <th scope="col" className={cn(tableCls.th, 'text-end')}>{t('team.batches')}</th>
               <th scope="col" className={cn(tableCls.th, 'text-end')} title={t('team.shareHint')}>{t('team.share')}</th>
               <th scope="col" className={cn(tableCls.th, 'text-end')}>{t('sewing.cost')}</th>
@@ -62,13 +60,12 @@ export default function TeamOnOrder({ order, employees, readOnly }: { order: Ord
                 share={costBy.get(m.employeeId)?.pieces ?? 0}
                 cost={costBy.get(m.employeeId)?.cost ?? 0}
                 readOnly={readOnly}
-                onDays={(days) => action.mutateAsync(() => ordersApi.updateTeamDays(order.id, m.id, days))}
                 onRemove={() => void action.mutateAsync(() => ordersApi.removeTeamMember(order.id, m.id)).catch(() => undefined)}
               />
             ))}
             {order.team.length === 0 && (
               <tr>
-                <td colSpan={8} className={cn(tableCls.td, 'text-muted-foreground')}>{t('team.none')}</td>
+                <td colSpan={7} className={cn(tableCls.td, 'text-muted-foreground')}>{t('team.none')}</td>
               </tr>
             )}
           </tbody>
@@ -78,7 +75,6 @@ export default function TeamOnOrder({ order, employees, readOnly }: { order: Ord
                 <th scope="row" colSpan={3} className={cn(tableCls.tfoot, 'text-start')}>
                   {t('team.count', { n: order.team.length })}
                 </th>
-                <td className={cn(tableCls.tfoot, 'text-end tabular')}>{fmtNum(totalDays, 1)}</td>
                 <td className={tableCls.tfoot} colSpan={2} />
                 <td className={cn(tableCls.tfoot, 'text-end tabular')}>{fmtNum(order.summary.costs.labour)} {t('common.mad')}</td>
                 <td className={tableCls.tfoot} />
@@ -118,7 +114,6 @@ function MemberRow({
   share,
   cost,
   readOnly,
-  onDays,
   onRemove,
 }: {
   m: TeamMember
@@ -126,27 +121,9 @@ function MemberRow({
   share: number
   cost: number
   readOnly: boolean
-  onDays: (days: number) => Promise<unknown>
   onRemove: () => void
 }) {
   const { t } = useTranslation('common')
-  const [days, setDays] = useState(m.daysWorked ? String(m.daysWorked) : '')
-  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
-
-  // Save the days as soon as the box is left, so nothing typed is lost
-  const commit = async () => {
-    const value = parseNum(days)
-    if (value === m.daysWorked) return
-    setState('saving')
-    try {
-      await onDays(value)
-      setState('saved')
-    } catch {
-      setDays(m.daysWorked ? String(m.daysWorked) : '')
-      setState('idle')
-    }
-  }
-
   return (
     <tr>
       <th scope="row" className={cn(tableCls.td, 'text-start')}>
@@ -165,28 +142,9 @@ function MemberRow({
           ? t('sewing.perWeek', { amount: fmtNum(m.payRatePerWeek) })
           : t('sewing.perPiece', { amount: fmtNum(m.payRatePerPiece, 2) })}
       </td>
-      <td className={tableCls.td}>
-        <NumberField
-          decimal
-          value={days}
-          disabled={readOnly || m.paymentType !== 'per_week'}
-          onChange={(e) => {
-            setDays(e.target.value)
-            setState('idle')
-          }}
-          onBlur={() => void commit()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-          }}
-          aria-label={`${t('sewing.days')} · ${m.name}`}
-          className={cn(state === 'saved' && 'border-ok')}
-        />
-      </td>
       <td className={cn(tableCls.td, 'text-end tabular')}>{fmtNum(batches)}</td>
       <td className={cn(tableCls.td, 'text-end tabular')}>{fmtNum(share, 1)}</td>
-      <td className={cn(tableCls.td, 'text-end font-bold tabular')}>
-        {state === 'saving' ? '…' : fmtNum(cost)}
-      </td>
+      <td className={cn(tableCls.td, 'text-end font-bold tabular')}>{fmtNum(cost)}</td>
       <td className={tableCls.td}>
         {!readOnly && (
           <button

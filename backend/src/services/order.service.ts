@@ -87,12 +87,13 @@ export class OrderService {
 
   private present(input: OrderDetailInput) {
     const { order, ...rest } = input
-    const { linesJson: _lines, skippedSteps: _skipped, ...orderFields } = order
+    const { linesJson: _lines, skippedSteps: _skipped, cutterIds, ...orderFields } = order
     const teamOf = new Map<string, string[]>()
     for (const w of rest.workers) teamOf.set(w.progressId, [...(teamOf.get(w.progressId) ?? []), w.employeeId])
     return {
       ...orderFields,
       lines: parseLines(order.linesJson),
+      cutterIds: cutterIds ? cutterIds.split(',') : [],
       fabrics: rest.fabrics,
       progress: rest.progress.map((p) => ({ ...p, workerIds: teamOf.get(p.id) ?? [] })),
       costs: rest.costs,
@@ -100,7 +101,6 @@ export class OrderService {
       team: rest.orderTailors.map((ot) => ({
         id: ot.id,
         employeeId: ot.tailorId,
-        daysWorked: ot.daysWorked,
         name: ot.tailor.name,
         level: ot.tailor.level,
         roles: ot.tailor.roles,
@@ -342,12 +342,20 @@ export class OrderService {
       )
     }
 
-    stmts.push(
-      this.db
-        .update(orders)
-        .set({ ...(input.cutterName !== undefined && { cutterName: input.cutterName }), updatedAt: ts })
-        .where(eq(orders.id, id)),
-    )
+    // The cutters, picked from the team; anyone new joins the order's team so their days count
+    if (input.cutterIds !== undefined) {
+      const cutterIds = [...new Set(input.cutterIds)]
+      await this.assertEmployees(tenantId, cutterIds)
+      const onOrder = new Set(detail.orderTailors.map((ot) => ot.tailorId))
+      for (const employeeId of cutterIds.filter((c) => !onOrder.has(c))) {
+        stmts.push(
+          this.db.insert(orderTailors).values({ id: generateId(), orderId: id, tailorId: employeeId, daysWorked: 0, createdAt: ts, updatedAt: ts }),
+        )
+      }
+      stmts.push(this.db.update(orders).set({ cutterIds: cutterIds.join(','), updatedAt: ts }).where(eq(orders.id, id)))
+    } else {
+      stmts.push(this.touch(id))
+    }
     await this.db.batch(stmts as Batch)
     return this.getDetail(id, tenantId)
   }
@@ -367,13 +375,7 @@ export class OrderService {
 
     // The team that did the batch: any number of people, the quantity is never split per person
     const workerIds = [...new Set(input.workerIds ?? [])]
-    if (workerIds.length > 0) {
-      const found = await this.db
-        .select({ id: tailors.id })
-        .from(tailors)
-        .where(and(eq(tailors.tenantId, tenantId), inArray(tailors.id, workerIds)))
-      if (found.length !== workerIds.length) throw new NotFoundError('Employee')
-    }
+    await this.assertEmployees(tenantId, workerIds)
 
     const ts = now()
     const progressId = generateId()
@@ -495,20 +497,13 @@ export class OrderService {
     return this.getDetail(id, tenantId)
   }
 
-  async updateTailorDays(id: string, tenantId: string, orderTailorId: string, daysWorked: number) {
-    const detail = await this.loadOpen(id, tenantId)
-    if (!detail.orderTailors.some((ot) => ot.id === orderTailorId)) throw new NotFoundError('Employee on order')
-    await this.db.batch([
-      this.db.update(orderTailors).set({ daysWorked, updatedAt: now() }).where(eq(orderTailors.id, orderTailorId)),
-      this.touch(id),
-    ])
-    return this.getDetail(id, tenantId)
-  }
-
   async removeTailor(id: string, tenantId: string, orderTailorId: string) {
     const detail = await this.loadOpen(id, tenantId)
     const ot = detail.orderTailors.find((t) => t.id === orderTailorId)
     if (!ot) throw new NotFoundError('Employee on order')
+    if (detail.order.cutterIds.split(',').includes(ot.tailorId)) {
+      throw new BusinessError(`${ot.tailor.name} is a cutter on this order. Remove them from the cutting step first`)
+    }
     if (detail.workers.some((w) => w.employeeId === ot.tailorId)) {
       throw new BusinessError(`${ot.tailor.name} is on batches of this order. Delete those entries first`)
     }
@@ -564,6 +559,16 @@ export class OrderService {
       throw new BusinessError('This order is canceled. Reopen it before saving work on it')
     }
     return detail
+  }
+
+  /** Every id must be an employee of this workshop. */
+  private async assertEmployees(tenantId: string, ids: string[]) {
+    if (ids.length === 0) return
+    const found = await this.db
+      .select({ id: tailors.id })
+      .from(tailors)
+      .where(and(eq(tailors.tenantId, tenantId), inArray(tailors.id, ids)))
+    if (found.length !== ids.length) throw new NotFoundError('Employee')
   }
 
   private touch(id: string) {

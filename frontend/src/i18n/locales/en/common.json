@@ -260,8 +260,6 @@
     "waste": "Waste",
     "wastePct": "{{pct}}% of fabric",
     "leftOver": "Left over",
-    "cutter": "Cutter",
-    "cutterPlaceholder": "Name",
     "color": "Color",
     "ordered": "Ordered",
     "cutSoFar": "Cut so far",
@@ -270,10 +268,12 @@
     "metersWasted": "Meters wasted",
     "toGo": "{{n}} to go",
     "stockNote": "Meters cut from a stock fabric come off the Fabrics stock when you save. Lowering them puts meters back.",
-    "save": "Save cutting"
+    "save": "Save cutting",
+    "whoCut": "Who cut this order",
+    "cutBy": "Cut by",
+    "typedCutter": "Cutter written before: {{name}}. Pick the cutters above to replace it."
   },
   "costs": {
-    "title": "Cost of this step",
     "otherTitle": "Supplies & other costs",
     "work": "Work",
     "worker": "Done by",
@@ -286,12 +286,16 @@
       "BRODERIE": "Gold collar embroidery",
       "SFIFA": "Sfifa",
       "OTHER": "Thread, zips, labels",
-      "PACKAGING": "Bags & labels"
-    }
+      "PACKAGING": "Bags & labels",
+      "CUTTING": "Blades, paper patterns",
+      "SEWING": "Thread, zips, buttons",
+      "IRONING": "Steam, electricity",
+      "QC": "Repairs"
+    },
+    "extraTitle": "Other costs for this step"
   },
   "sewing": {
     "rate": "Pay",
-    "days": "Days on order",
     "cost": "Cost",
     "perWeek": "{{amount}} / week",
     "perPiece": "{{amount}} / piece",
@@ -324,7 +328,7 @@
       "WAITING_QC": "Waiting for quality control",
       "WAITING_PACKAGING": "Waiting for packaging"
     },
-    "labour": "Team labour"
+    "unassigned": "Team, not on a step yet"
   },
   "payroll": {
     "title": "Workers & pay",
@@ -379,7 +383,7 @@
     "showStation": "Only this station",
     "clear": "Clear",
     "onOrder": "Team on this order",
-    "onOrderHint": "Everyone who worked on a batch joins automatically. Enter the days each person spent on this order to get its labour cost.",
+    "onOrderHint": "Everyone who worked on a batch joins automatically, with the pieces they worked on and what they cost this order.",
     "employee": "Employee",
     "stations": "Stations",
     "batches": "Batches",
@@ -389,12 +393,19 @@
     "count": "{{n}} people",
     "choose": "Choose a person",
     "add": "Add to team",
-    "costRule": "Weekly-paid: cost = weekly pay ÷ 6 working days × days on this order. Per-piece: piece share × rate (a batch of 40 by 4 people counts 10 each). Pay goes out every Saturday from Workers & pay.",
+    "costRule": "Paid per week: the weekly amount counts for each step they work on. Paid per piece: pieces worked × price per piece (a batch of 40 by 4 people counts 10 pieces each). Pay goes out every Saturday from Workers & pay.",
     "addEmployee": "Add employee",
     "editEmployee": "Edit employee",
     "deleteEmployee": "Delete employee",
     "namePlaceholder": "Full name",
     "registerDescription": "Add someone to the team and choose the stations they work at.",
     "rolesRequired": "Choose at least one station"
+  },
+  "stepCost": {
+    "title": "Cost of this step",
+    "labour": "Workers",
+    "noWorkers": "No worker on this step yet. Pick who worked when you log pieces.",
+    "pieces": "Pieces worked",
+    "weekly": "weekly pay"
   }
 }

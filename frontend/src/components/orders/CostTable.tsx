@@ -90,7 +90,7 @@ export default function CostTable({ order, step, readOnly }: { order: OrderDetai
 
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-extrabold">{t(step === 'OTHER' ? 'costs.otherTitle' : 'costs.title')}</h3>
+      <h4 className="text-sm font-bold">{t(step === 'OTHER' ? 'costs.otherTitle' : 'costs.extraTitle')}</h4>
       <div className={tableCls.wrap}>
         <table className={cn(tableCls.table, 'min-w-[680px]')}>
           <thead>

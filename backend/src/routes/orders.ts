@@ -15,7 +15,6 @@ import {
   saveFabricsSchema,
   updateCostSchema,
   updateOrderSchema,
-  updateOrderTailorSchema,
 } from '../validators/order.validator'
 import { created, noContent, ok } from '../utils/response'
 import type { AppContext } from '../types'
@@ -76,12 +75,6 @@ ordersRoute.delete('/:id/costs/:costId', async (c) =>
 // Step 6 — tailors on the order
 ordersRoute.post('/:id/tailors', zValidator('json', addOrderTailorSchema), async (c) =>
   ok(c, await service(c).addTailor(c.req.param('id'), c.get('tenantId'), c.req.valid('json'))),
-)
-ordersRoute.patch('/:id/tailors/:otId', zValidator('json', updateOrderTailorSchema), async (c) =>
-  ok(
-    c,
-    await service(c).updateTailorDays(c.req.param('id'), c.get('tenantId'), c.req.param('otId'), c.req.valid('json').daysWorked),
-  ),
 )
 ordersRoute.delete('/:id/tailors/:otId', async (c) =>
   ok(c, await service(c).removeTailor(c.req.param('id'), c.get('tenantId'), c.req.param('otId'))),

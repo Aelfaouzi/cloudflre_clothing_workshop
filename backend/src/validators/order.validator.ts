@@ -54,7 +54,8 @@ export const saveFabricsSchema = z.object({
 })
 
 export const saveCuttingSchema = z.object({
-  cutterName: z.string().max(80).optional().nullable(),
+  /** Who cut the order — picked from the team like every other station */
+  cutterIds: z.array(z.string().min(1)).max(40).optional(),
   colors: z
     .array(
       z.object({
@@ -78,7 +79,7 @@ export const logProgressSchema = z.object({
 })
 
 export const costSchema = z.object({
-  step: z.enum(['BRODERIE', 'SFIFA', 'PACKAGING', 'OTHER']),
+  step: z.enum(['CUTTING', 'BRODERIE', 'SFIFA', 'SEWING', 'IRONING', 'QC', 'PACKAGING', 'OTHER']),
   label: z.string().trim().min(1).max(80),
   worker: z.string().max(80).optional().nullable(),
   pricePerPiece: money.optional().default(0),
@@ -90,10 +91,6 @@ export const updateCostSchema = costSchema.partial()
 export const addOrderTailorSchema = z.object({
   tailorId: z.string().min(1),
   daysWorked: z.number().min(0).max(366).optional().default(0),
-})
-
-export const updateOrderTailorSchema = z.object({
-  daysWorked: z.number().min(0).max(366),
 })
 
 export const deliverySchema = z.object({

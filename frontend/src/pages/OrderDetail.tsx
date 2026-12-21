@@ -164,22 +164,15 @@ function OrderPage({ order }: { order: Order }) {
             {order.notes && <p className="text-sm text-muted-foreground">{order.notes}</p>}
           </StepCard>
 
-          <CuttingStep order={order} step={step('CUTTING')} readOnly={readOnly} />
+          <CuttingStep order={order} step={step('CUTTING')} readOnly={readOnly} employees={employees} />
 
-          <ProgressStep order={order} step={logged('BRODERIE')} readOnly={readOnly} employees={employees} optional>
-            <CostTable order={order} step="BRODERIE" readOnly={readOnly} />
-          </ProgressStep>
-
-          <ProgressStep order={order} step={logged('SFIFA')} readOnly={readOnly} employees={employees} optional>
-            <CostTable order={order} step="SFIFA" readOnly={readOnly} />
-          </ProgressStep>
+          <ProgressStep order={order} step={logged('BRODERIE')} readOnly={readOnly} employees={employees} optional />
+          <ProgressStep order={order} step={logged('SFIFA')} readOnly={readOnly} employees={employees} optional />
 
           <ProgressStep order={order} step={logged('SEWING')} readOnly={readOnly} employees={employees} />
           <ProgressStep order={order} step={logged('IRONING')} readOnly={readOnly} employees={employees} />
           <ProgressStep order={order} step={logged('QC')} readOnly={readOnly} employees={employees} />
-          <ProgressStep order={order} step={logged('PACKAGING')} readOnly={readOnly} employees={employees}>
-            <CostTable order={order} step="PACKAGING" readOnly={readOnly} />
-          </ProgressStep>
+          <ProgressStep order={order} step={logged('PACKAGING')} readOnly={readOnly} employees={employees} />
 
           <DeliveryStep order={order} step={step('DELIVERY')} readOnly={readOnly} />
 
